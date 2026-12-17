@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validasi Cicilan BTravel · Mode Demo</title>
+<meta name="description" content="Mode demo aplikasi validasi cicilan umroh: cocokkan bukti transfer dengan mutasi bank dan buat bukti pembayaran per jamaah. Semua data fiktif.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--soft:light-dark(#eef6fc,#12233a);--line:light-dark(#d6e4ef,#24405f);--ink:light-dark(#10223a,#e8f1f9);--mute:light-dark(#4d6178,#9fb4c9);--sky:#4fb3e8;--skyd:light-dark(#2b8fc6,#6cc3f0);--acc:#ff7a1a;--ok:light-dark(#1d7a4c,#5fd39a);--warn:light-dark(#a45200,#ffb066);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:500}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.acc{background:var(--acc);color:#1b0d00;border-color:var(--acc)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);min-height:40px;width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sky);color:#10223a}
+.top .wrap{padding-top:22px;padding-bottom:0}
+.top h1{font-size:clamp(28px,4.5vw,44px)}
+.top p{margin:6px 0 18px;max-width:62ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-bottom:18px}
+.fig{background:#fff;border-radius:14px;padding:14px 16px;color:#10223a}
+.fig b{display:block;font:600 clamp(26px,4vw,36px)/1.05 Outfit,sans-serif}
+.fig b.hot{color:#c24f00}
+.fig span{font-size:14px;color:#3c5269}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:12px 16px;border-radius:12px 12px 0 0;color:#10223a;text-decoration:none;font-weight:600}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<div id="demoBar" style="background:#fff4e5;color:#7a3e00;border-bottom:1px solid #f1c48a;font:600 14px/1.4 Inter,system-ui,sans-serif;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;text-align:center">
+  <span>MODE DEMO · Semua nama, nominal, dan bukti transfer di sini fiktif. Data hanya tersimpan di browser ini.</span>
+  <a href="panduan.html" style="color:#7a3e00">Panduan singkat</a>
+  <button type="button" onclick="if(confirm('Kembalikan semua data demo ke kondisi awal?'))__demoReset()" style="min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid #c98a3c;background:#fff;color:#7a3e00;cursor:pointer">Reset data demo</button>
+</div>
+<header class="top">
+  <div class="wrap">
+    <h1>Validasi Cicilan BTravel</h1>
+    <p>Unggah bukti transfer dari grup WhatsApp. Aplikasi membaca nomor referensi dan nominal, mencocokkannya dengan mutasi BSI, lalu menyiapkan bukti pembayaran harian untuk jamaah.</p>
+    <div class="figs">
+      <div class="fig"><b id="fInbox">–</b><span>bukti belum tervalidasi</span></div>
+      <div class="fig"><b id="fCocok">–</b><span>sudah cocok, tinggal divalidasi</span></div>
+      <div class="fig"><b id="fBelum" class="hot">–</b><span>uang masuk di mutasi belum tervalidasi</span></div>
+      <div class="fig"><b id="fJamaah">–</b><span>jamaah &amp; mitra terdaftar</span></div>
+    </div>
+    <nav id="nav">
+      <a href="#bukti">Bukti transfer</a>
+      <a href="#mutasi">Mutasi BSI</a>
+      <a href="#rekap">Rekap &amp; invoice</a>
+      <a href="#jamaah">Jamaah</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:22px 0 60px}
+section[data-v]{display:none}section[data-v].on{display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>*{flex:0 1 auto}
+.grow{flex:1 1 220px!important}
+.note{font-size:14px;color:var(--mute)}
+.panel{background:var(--soft);border-radius:16px;padding:18px;margin-bottom:18px}
+h2{font-size:clamp(22px,3vw,30px);margin-bottom:10px}
+h3{font-size:19px;margin:0 0 8px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid currentColor}
+.st-cocok{color:var(--ok)}.st-cek,.st-dipakai{color:var(--warn)}.st-belum{color:var(--mute)}.st-baca,.st-gagal{color:var(--skyd)}.st-dipakai{color:var(--bad)}
+.filters button{min-height:38px;padding:6px 12px;border-radius:999px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;max-width:90vw;z-index:50;display:none}
+dialog{border:0;border-radius:16px;padding:0;max-width:min(96vw,760px);width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(5,15,30,.6)}
+dialog .in{padding:18px}
+.status{font-size:14px;margin-top:8px}
+</style>
+<main class="wrap">
+  <p id="loadNote" class="note">Menyambungkan ke penyimpanan data…</p>
+
+  <section data-v="bukti">
+    <style>
+    #drop{border:2px dashed var(--skyd);border-radius:16px;padding:26px 18px;text-align:center;background:var(--soft)}
+    #drop.over{background:color-mix(in srgb,var(--sky) 25%,var(--bg))}
+    #drop strong{font:600 20px Outfit,sans-serif;display:block}
+    .items{display:grid;gap:10px;margin-top:14px}
+    .it{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px}
+    .it img{width:84px;height:110px;object-fit:cover;border-radius:8px;background:var(--soft);cursor:zoom-in}
+    .it .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+    .it label{font-size:12px;color:var(--mute);display:block}
+    .it .why{font-size:14px;margin:8px 0}
+    .it .acts{display:flex;flex-wrap:wrap;gap:8px}
+    .it .acts button{min-height:40px;padding:6px 12px}
+    @media(max-width:520px){.it{grid-template-columns:1fr}.it img{width:100%;height:160px}}
+    </style>
+    <div id="drop">
+      <strong>Taruh foto bukti transfer di sini</strong>
+      <p class="note">Bisa banyak foto sekaligus, atau file ekspor chat grup WhatsApp (.zip, "Sertakan media") supaya nama pengirim ikut terbaca.</p>
+      <div class="row" style="justify-content:center">
+        <button class="pri" type="button" id="pickBtn">Pilih foto / .zip</button>
+        <input type="file" id="pick" accept="image/*,.zip" multiple hidden>
+      </div>
+      <p id="upNote" class="status"></p>
+    </div>
+    <p id="noSample" class="note" hidden>Mode demo: pembacaan foto otomatis (AI) hanya aktif di versi asli. Enam bukti contoh di bawah sudah terbaca. Untuk foto baru, isi tanggal, referensi, dan nominal secara manual, pencocokan dengan mutasi tetap berjalan.</p>
+
+    <div class="row" style="margin-top:18px">
+      <div class="filters row" id="fil"></div>
+      <input class="grow" id="q" type="search" placeholder="Cari nama, referensi, nominal">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="acc" id="bulkBtn">Validasi semua yang cocok</button>
+      <button id="rematchBtn">Cocokkan ulang dengan mutasi</button>
+      <button id="readBtn">Baca foto yang belum terbaca</button>
+      <span id="bulkNote" class="note"></span>
+    </div>
+    <div class="items" id="items"></div>
+    <div class="row" style="justify-content:center;margin-top:12px"><button id="more" hidden>Tampilkan lebih banyak</button></div>
+  </section>
+
+  <section data-v="mutasi">
+    <style>
+    .bars{display:grid;gap:8px}
+    .bar{display:grid;grid-template-columns:130px minmax(0,1fr) 120px;gap:10px;align-items:center;cursor:pointer;border-radius:8px;padding:4px}
+    .bar:hover,.bar.sel{background:var(--soft)}
+    .bar .t{height:16px;background:color-mix(in srgb,var(--acc) 30%,var(--bg));border-radius:6px;overflow:hidden}
+    .bar .t i{display:block;height:100%;background:var(--ok)}
+    .bar small{font-size:13px;color:var(--mute);text-align:end}
+    @media(max-width:520px){.bar{grid-template-columns:90px minmax(0,1fr)}.bar small{grid-column:1/-1;text-align:start}}
+    table{border-collapse:collapse;width:100%;font-size:14px}
+    th,td{padding:8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+    th{font-weight:600;color:var(--mute);font-size:13px}
+    td.n{text-align:end;white-space:nowrap}
+    td select{min-height:36px;font-size:14px;padding:4px}
+    </style>
+    <div class="panel">
+      <h2>Impor mutasi BSI</h2>
+      <p class="note">Unggah file .xlsx mutasi. Untuk mencoba, pakai <a href="contoh-mutasi-desember-2026.xlsx" download>file mutasi contoh</a> (data fiktif). Setiap sheet dibaca, validasi yang sudah ada tetap disimpan, dan impor ulang bulan yang sama tidak menimbulkan baris ganda.</p>
+      <div class="row"><button class="pri" id="mutBtn">Pilih file mutasi</button><input type="file" id="mutFile" accept=".xlsx,.xls,.csv" hidden><button id="expBtn">Unduh mutasi + validasi (.xlsx)</button></div>
+      <p id="mutNote" class="status"></p>
+    </div>
+    <h2>Uang masuk per bulan</h2>
+    <p class="note">Hijau berarti tervalidasi, oranye berarti belum. Klik satu bulan untuk melihat barisnya.</p>
+    <div class="bars" id="bars"></div>
+    <div id="monthBox" style="margin-top:22px" hidden>
+      <div class="row"><h3 id="monthTitle" class="grow"></h3>
+        <select id="mFilter" style="width:auto"><option value="belum">Belum tervalidasi</option><option value="sudah">Tervalidasi</option><option value="semua">Semua uang masuk</option></select>
+        <input id="mq" type="search" placeholder="Cari" style="width:auto;flex:1 1 160px">
+      </div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Waktu</th><th>Referensi</th><th>Pengirim / deskripsi</th><th>Masuk</th><th>Validasi</th></tr></thead><tbody id="mRows"></tbody></table></div>
+      <div class="row" style="justify-content:center;margin-top:12px"><button id="mMore" hidden>Tampilkan lebih banyak</button></div>
+    </div>
+  </section>
+
+  <section data-v="rekap">
+    <style>
+    .head{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:4px 18px;font-size:15px;margin:10px 0 16px}
+    .head span{color:var(--mute)}
+    .mon{margin:22px 0}
+    .mon h3{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--sky);padding-bottom:6px}
+    .tot{font:600 28px Outfit,sans-serif}
+    </style>
+    <div class="panel">
+      <div class="row">
+        <select id="rJ" class="grow"></select>
+        <select id="rY" style="width:auto"></select>
+        <button id="rExp">Unduh rekap (.xlsx)</button>
+      </div>
+    </div>
+    <div id="rBody"><p class="note">Pilih jamaah untuk melihat rekap cicilan dan membuat bukti pembayaran harian.</p></div>
+  </section>
+
+  <section data-v="jamaah">
+    <style>
+    #jForm .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+    #jForm label{font-size:13px;color:var(--mute)}
+    </style>
+    <div class="panel">
+      <h2>Daftar jamaah &amp; mitra</h2>
+      <p class="note">Nama pengirim yang dikenal membantu aplikasi menebak bukti transfer milik siapa, termasuk saat yang mentransfer adalah keluarga atau wasilah.</p>
+      <div class="row"><button class="pri" id="jNew">Tambah jamaah</button><button id="jSeed">Isi otomatis dari riwayat validasi mutasi</button><input id="jq" class="grow" type="search" placeholder="Cari jamaah"></div>
+      <p id="jNote" class="status"></p>
+    </div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Nama</th><th>ID</th><th>Program</th><th>No. invoice</th><th>Wasilah / pembinaan</th><th>Pengirim dikenal</th><th></th></tr></thead><tbody id="jRows"></tbody></table></div>
+  </section>
+</main>
+
+<dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+/* Logika inti Validasi Cicilan BTravel — dipakai di halaman dan diuji di node */
+(function (G) {
+  const AKUN = [
+    { k: '21013', l: 'Cicilan DP Umroh' },
+    { k: '21021', l: 'Pendaftaran Kemitraan BCL CICIL' },
+    { k: '21001', l: 'Pembayaran Cicilan Umroh' },
+    { k: '12003', l: 'QRIS BSI' },
+    { k: '21022', l: 'Disc Promo Special BTravel' },
+    { k: '21023', l: 'Cash Back Promo Special BTravel' },
+    { k: '41001', l: 'Komisi Pendaftaran Mitra' },
+    { k: '41002', l: 'Komisi Pendaftaran Jamaah' },
+    { k: '41007', l: 'Komisi Pembinaan Mitra' }
+  ];
+  const PROGRAM = ['Cicilan DP Umroh', 'Cicilan Umroh', 'Cicilan Kemitraan'];
+  const akunProgram = p => /DP/i.test(p) ? '21013' : /Kemitraan/i.test(p) ? '21021' : '21001';
+
+  const pad = n => String(n).padStart(2, '0');
+  const num = v => {
+    if (v == null || v === '') return 0;
+    if (typeof v === 'number') return v;
+    const s = String(v).replace(/Rp\.?/i, '').replace(/\s/g, '');
+    if (/^-?[\d,]+(\.\d+)?$/.test(s)) return parseFloat(s.replace(/,/g, '')) || 0;
+    if (/^-?[\d.]+(,\d+)?$/.test(s)) return parseFloat(s.replace(/\./g, '').replace(',', '.')) || 0;
+    return parseFloat(s) || 0;
+  };
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6, jul: 7, aug: 8, agu: 8, agt: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, des: 12 };
+
+  // nilai sel tanggal/jam -> {y,m,d,H,M}
+  function parts(v, XLSX) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') {
+      if (XLSX && XLSX.SSF) { const p = XLSX.SSF.parse_date_code(v); if (p) return { y: p.y, m: p.m, d: p.d, H: p.H, M: p.M, S: p.S }; }
+      return null;
+    }
+    if (v instanceof Date) return { y: v.getFullYear(), m: v.getMonth() + 1, d: v.getDate(), H: v.getHours(), M: v.getMinutes(), S: v.getSeconds() };
+    const s = String(v).trim();
+    let a = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2})[:.](\d{2}))?/);
+    if (a) return { y: +a[1], m: +a[2], d: +a[3], H: +(a[4] || 0), M: +(a[5] || 0), S: 0 };
+    a = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:\s+(\d{1,2})[:.](\d{2}))?/);
+    if (a) { let y = +a[3]; if (y < 100) y += 2000; return { y, m: +a[2], d: +a[1], H: +(a[4] || 0), M: +(a[5] || 0), S: 0 }; }
+    a = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-](\d{2,4})/);
+    if (a && MON[a[2].toLowerCase()]) { let y = +a[3]; if (y < 100) y += 2000; return { y, m: MON[a[2].toLowerCase()], d: +a[1], H: 0, M: 0, S: 0 }; }
+    return null;
+  }
+  function timeParts(v, XLSX) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') { const f = v % 1; const sec = Math.round(f * 86400); return { H: Math.floor(sec / 3600) % 24, M: Math.floor(sec / 60) % 60 }; }
+    if (v instanceof Date) return { H: v.getHours(), M: v.getMinutes() };
+    const a = String(v).match(/(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s*(AM|PM)?/i);
+    if (!a) return null;
+    let H = +a[1]; if (a[3]) { if (/PM/i.test(a[3]) && H < 12) H += 12; if (/AM/i.test(a[3]) && H === 12) H = 0; }
+    return { H, M: +a[2] };
+  }
+  const iso = p => `${p.y}-${pad(p.m)}-${pad(p.d)}T${pad(p.H || 0)}:${pad(p.M || 0)}`;
+  const isVal = v => !!v && !/^[\s\d.,\-]+$/.test(String(v));
+
+  // Baca workbook mutasi (format sheet BTravel atau unduhan BSI dengan kolom serupa)
+  function parseMutasi(XLSX, wb) {
+    const out = []; const seen = new Set(); const notes = [];
+    for (const name of wb.SheetNames) {
+      const A = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+      let h = -1;
+      for (let i = 0; i < Math.min(A.length, 40); i++) if ((A[i] || []).some(c => /REFERENSI|NO\.?\s*REF/i.test(String(c || '')))) { h = i; break; }
+      if (h < 0) { notes.push(`Sheet "${name}" dilewati: kolom No. Referensi tidak ditemukan`); continue; }
+      const H = A[h].map(c => String(c || '').toUpperCase());
+      const f = re => H.findIndex(c => re.test(c));
+      const c = {
+        tgl: f(/TGL|TANGGAL/), jam: f(/JAM|WAKTU/), ref: f(/REFERENSI|NO\.?\s*REF/), nama: f(/NAMA PENGIRIM|PENGIRIM/),
+        desk: f(/DESKRIPSI|KETERANGAN|URAIAN/), out: f(/KELUAR|DEBIT|DEBET/), in: f(/MASUK|KREDIT|CREDIT/),
+        val: f(/VALIDASI/), inv: f(/INVOICE/)
+      };
+      let n = 0;
+      for (let i = h + 1; i < A.length; i++) {
+        const R = A[i] || []; const ref = R[c.ref] == null ? '' : String(R[c.ref]).trim();
+        if (!ref) continue;
+        const d = parts(R[c.tgl], XLSX); if (!d || d.y < 2000) continue;
+        const t = c.jam >= 0 ? timeParts(R[c.jam], XLSX) : null; if (t) { d.H = t.H; d.M = t.M; }
+        const a = c.in >= 0 ? num(R[c.in]) : 0, k = c.out >= 0 ? num(R[c.out]) : 0;
+        const sig = ref + '|' + iso(d) + '|' + a + '|' + k;
+        if (seen.has(sig)) continue; seen.add(sig);
+        let id = ref; while (seen.has('id:' + id)) id += '+'; seen.add('id:' + id);
+        const v = c.val >= 0 && isVal(R[c.val]) ? String(R[c.val]).trim() : '';
+        const inv = c.inv >= 0 && R[c.inv] && /INV/i.test(String(R[c.inv])) ? String(R[c.inv]).trim() : '';
+        out.push({ r: id, t: iso(d), n: c.nama >= 0 && R[c.nama] ? String(R[c.nama]).trim() : '', d: c.desk >= 0 && R[c.desk] ? String(R[c.desk]).trim() : '', k, a, v, i: v ? inv : '', s: v ? 'sheet' : '' });
+        n++;
+      }
+      notes.push(`Sheet "${name}": ${n} baris`);
+    }
+    return { rows: out, notes };
+  }
+
+  const qrKey = d => { const a = String(d || '').match(/(?:\bQR\s+|^\s*)(\d{6})\s+(\d{4})\b/i); return a ? a[1] + a[2] : ''; };
+  const qrisNo = d => { const a = String(d || '').match(/\bQRIS\s+([0-9A-Z]{8,})/i); return a ? a[1].toUpperCase() : ''; };
+  const cleanFT = s => String(s || '').toUpperCase().replace(/\\+BNK$/, '').replace(/[^0-9A-Z]/g, '');
+  const dayNo = s => { const p = String(s).slice(0, 10).split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; };
+
+  function prep(rows) { for (const r of rows) { if (r._q === undefined) { r._q = qrKey(r.d); r._z = qrisNo(r.d); r._f = cleanFT(r.r); r._day = dayNo(r.t); } } return rows; }
+
+  // Cocokkan satu bukti dengan baris mutasi. b: {id,tgl:'YYYY-MM-DD',ref,nom,pengirim}
+  function match(b, rows) {
+    prep(rows);
+    const ref = String(b.ref || '').toUpperCase().replace(/\s+/g, '');
+    const dig = ref.replace(/\D/g, ''); const l4 = dig.slice(-4);
+    const p = String(b.tgl || '').split('-'); const dmy = p.length === 3 ? pad(p[2]) + pad(p[1]) + p[0].slice(2) : '';
+    const nomOk = r => !b.nom || Math.abs(r.a - b.nom) < 1;
+    const mine = r => !r.v || (r.b && r.b === b.id);
+    const res = (st, r, why, cands) => ({ st, r: r ? r.r : '', why, cands: (cands || []).map(x => x.r) });
+    const pick = (hit, how) => {
+      hit = hit.filter(r => r.a > 0);
+      if (!hit.length) return null;
+      const ok = hit.filter(nomOk);
+      if (!ok.length) return res('cek', hit[0], `${how} cocok, tetapi nominal berbeda (mutasi ${hit[0].a})`, hit);
+      const free = ok.filter(mine);
+      if (!free.length) return res('dipakai', ok[0], `${how} sudah divalidasi untuk "${ok[0].v}". Kemungkinan bukti ganda.`, ok);
+      if (free.length > 1) return res('cek', free[0], `${how}: ada ${free.length} baris kandidat`, free);
+      return res('cocok', free[0], how);
+    };
+    let m;
+    if (/FT\d/.test(ref)) { m = pick(rows.filter(r => r._f && r._f === cleanFT(ref)), 'No. referensi FT'); if (m) return m; }
+    if (dmy && l4.length === 4) { m = pick(rows.filter(r => r._q && r._q === dmy + l4), `Kode QR ${dmy} ${l4}`); if (m) return m; }
+    if (dig.length >= 8) { m = pick(rows.filter(r => r._z && (r._z === dig || r._z.endsWith(dig) || dig.endsWith(r._z))), 'Nomor QRIS'); if (m) return m; }
+    if (b.tgl && b.nom) {
+      const d0 = dayNo(b.tgl);
+      const c = rows.filter(r => r.a > 0 && Math.abs(r.a - b.nom) < 1 && r._day >= d0 && r._day <= d0 + 3 && mine(r));
+      if (c.length) {
+        const nm = normName(b.pengirim);
+        const byName = nm ? c.filter(r => r.n && sameName(normName(r.n), nm)) : [];
+        if (byName.length === 1) return res('cocok', byName[0], 'Nominal, tanggal, dan nama pengirim sama');
+        if (c.length === 1) return res('cek', c[0], 'Hanya nominal dan tanggal yang sama. Mohon cek.', c);
+        return res('cek', null, `Ada ${c.length} baris dengan nominal sama. Pilih manual.`, c.slice(0, 8));
+      }
+    }
+    return res('belum', null, 'Belum ada di mutasi yang sudah diimpor');
+  }
+
+  const TITLE = /\b(HJ|H|HAJI|HAJJAH|IBU|BU|BPK|BAPAK|PAK|DR|DRG|IR|AN|ATAS NAMA|SDR|SDRI|NY|TN|ST|SE|MM|SH|SPD)\b\.?/g;
+  function normName(s) { return String(s || '').toUpperCase().replace(/[^A-Z\s]/g, ' ').replace(TITLE, ' ').replace(/\s+/g, ' ').trim(); }
+  function sameName(a, b) {
+    if (!a || !b) return false; if (a === b) return true;
+    const A = a.split(' '), B = b.split(' ');
+    const [s, l] = A.length <= B.length ? [A, B] : [B, A];
+    return s.length >= 2 && s.every(w => l.includes(w));
+  }
+  // saran jamaah dari nama-nama (pengirim di bukti, pengirim WA, pengirim di mutasi)
+  function suggest(names, list) {
+    const out = new Map();
+    for (const raw of names) {
+      const n = normName(raw); if (!n) continue;
+      for (const j of list) {
+        const al = [j.nama, ...(j.alias || [])].map(normName);
+        if (al.some(a => sameName(a, n))) out.set(j.key, j);
+      }
+      if (out.size) break;
+    }
+    return [...out.values()];
+  }
+
+  const PROG_RE = /^\s*(Cicilan\s+DP\s+Umr[oa]h|Cicilan\s+Umr[oa]h|Cicilan\s+Kemitraan|Pembayaran\s+Cicilan\s+Umr[oa]h|Pelunasan\s+Umr[oa]h|DP\s+Umr[oa]h)\s*:?\s*(an\.?\s+)?/i;
+  function splitVal(v) {
+    const a = String(v || '').match(PROG_RE);
+    if (!a) return { program: '', nama: String(v || '').trim() };
+    const p = a[1].toLowerCase();
+    const program = p.includes('kemitraan') ? 'Cicilan Kemitraan' : p.includes('dp') ? 'Cicilan DP Umroh' : 'Cicilan Umroh';
+    return { program, nama: String(v).slice(a[0].length).replace(/^(Ibu|Bpk|Bapak)\s+/i, '').trim() };
+  }
+  const slug = s => normName(s).toLowerCase().replace(/\s+/g, '-').slice(0, 60) || 'tanpa-nama';
+
+  // bangun daftar jamaah dari baris mutasi yang sudah tervalidasi
+  function seed(rows) {
+    const g = new Map();
+    for (const r of rows) {
+      if (!r.v) continue;
+      const { program, nama } = splitVal(r.v); if (!nama || !program) continue;
+      const key = 'j-' + slug(nama);
+      let j = g.get(key);
+      if (!j) { j = { key, nama, program, inv: {}, alias: new Set(), n: 0, last: '' }; g.set(key, j); }
+      j.n++;
+      if (r.t >= j.last) { j.last = r.t; j.program = program; }
+      const y = (String(r.i).match(/INV\.?\s*(20\d\d)/i) || [])[1];
+      if (y && r.i) j.inv[y] = String(r.i).replace(/\s/g, '');
+      if (r.n) j.alias.add(r.n.trim());
+    }
+    return [...g.values()].map(j => ({ key: j.key, id: '', nama: j.nama, program: j.program, akun: akunProgram(j.program), inv: j.inv, alias: [...j.alias].slice(0, 12), wasilah: '', pb1: '', pb2: '', saldo: {}, aktif: true, n: j.n }));
+  }
+
+  // baca _chat.txt ekspor WhatsApp: nama file -> {pengirim, waktu}
+  function parseWA(txt) {
+    const map = {};
+    for (const line of String(txt).split(/\r?\n/)) {
+      const f = line.match(/([\w\-]+\.(?:jpe?g|png|webp))/i); if (!f) continue;
+      let a = line.match(/^\[?(\d{1,2}\/\d{1,2}\/\d{2,4})[,\s]+(\d{1,2}[.:]\d{2})(?:[.:]\d{2})?\]?\s*-?\s*([^:]+?):/);
+      map[f[1]] = a ? { pengirim: a[3].replace(/^‎/, '').trim(), waktu: a[1] + ' ' + a[2] } : { pengirim: '', waktu: '' };
+    }
+    return map;
+  }
+
+  const rupiah = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const tglID = s => { if (!s) return ''; const p = String(s).slice(0, 10).split('-'); return `${+p[2]} ${BULAN[+p[1] - 1]} ${p[0]}`; };
+  const bulanID = m => { const p = String(m).split('-'); return `${BULAN[+p[1] - 1]} ${p[0]}`; };
+
+  const Core = { AKUN, PROGRAM, akunProgram, num, parts, parseMutasi, match, prep, normName, sameName, suggest, splitVal, seed, parseWA, rupiah, tglID, bulanID, qrKey, isVal, pad, dayNo };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Core; else G.Core = Core;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+/* MODE DEMO: pengganti fasilitas Claude (database, foto, unduhan) supaya aplikasi bisa berjalan di hosting biasa.
+   Semua data fiktif dan hanya tersimpan di browser pengguna (localStorage). */
+(function () {
+  const KEY = 'demo-validasi-cicilan-v1';
+  const SEED = {"jamaah":{"j-siti-aminah-rahmawati":{"nama":"Siti Aminah Rahmawati","id":"BTR-DEMO-001","program":"Cicilan Umroh","inv":{"2026":"INV.2026/DEMO/001"},"alias":["SITI AMINAH R","SITI AMINAH"],"wasilah":"Mitra Contoh A","pb1":"Pembina Contoh 1","saldo":{"2026":5000000},"akun":"21001","pb2":"","aktif":true},"j-ahmad-fauzan-hidayat":{"nama":"Ahmad Fauzan Hidayat","id":"BTR-DEMO-002","program":"Cicilan DP Umroh","inv":{"2026":"INV.2026/DEMO/002"},"alias":["AHMAD FAUZAN"],"wasilah":"Mitra Contoh B","pb1":"","saldo":{},"akun":"21013","pb2":"","aktif":true},"j-nurul-hasanah":{"nama":"Nurul Hasanah","id":"BTR-DEMO-003","program":"Cicilan Umroh","inv":{"2026":"INV.2026/DEMO/003"},"alias":["HJ NURUL HASANAH","NURUL HASANAH"],"wasilah":"Mitra Contoh A","pb1":"Pembina Contoh 2","saldo":{"2026":2500000},"akun":"21001","pb2":"","aktif":true},"j-rina-marlina":{"nama":"Rina Marlina","id":"BTR-DEMO-004","program":"Cicilan Umroh","inv":{"2026":"INV.2026/DEMO/004"},"alias":["RINA MARLINA","BUDI SANTOSO PRAKOSO"],"wasilah":"Keluarga (suami mentransfer)","pb1":"","saldo":{},"akun":"21001","pb2":"","aktif":true},"j-dewi-kartika-sari":{"nama":"Dewi Kartika Sari","id":"BTR-DEMO-005","program":"Cicilan Kemitraan","inv":{"2026":"INV.2026/DEMO/005"},"alias":["DEWI KARTIKA SARI"],"wasilah":"","pb1":"Pembina Contoh 1","saldo":{},"akun":"21021","pb2":"","aktif":true},"j-hendra-gunawan-saputra":{"nama":"Hendra Gunawan Saputra","id":"BTR-DEMO-006","program":"Cicilan DP Umroh","inv":{"2026":"INV.2026/DEMO/006"},"alias":["HENDRA GUNAWAN"],"wasilah":"Mitra Contoh B","pb1":"","saldo":{},"akun":"21013","pb2":"","aktif":true}},"mutasi":{"2026-11-01":{"m":"2026-11","rows":[{"r":"FT26310K7Q2M","t":"2026-11-06T09:12","n":"SITI AMINAH R","d":"TRF CICILAN UMROH","k":0,"a":1500000,"v":"Cicilan Umroh Siti Aminah Rahmawati","i":"INV.2026/DEMO/001","s":"manual","b":"m-nov-1"},{"r":"FT26312P4D8X","t":"2026-11-08T13:40","n":"HJ NURUL HASANAH","d":"TRF CICILAN","k":0,"a":1000000,"v":"Cicilan Umroh Nurul Hasanah","i":"INV.2026/DEMO/003","s":"manual","b":"m-nov-2"},{"r":"FT26315B2N6T","t":"2026-11-11T10:05","n":"AHMAD FAUZAN","d":"DP UMROH","k":0,"a":2000000,"v":"Cicilan DP Umroh Ahmad Fauzan Hidayat","i":"INV.2026/DEMO/002","s":"manual","b":"m-nov-3"},{"r":"FT26318R9C3W","t":"2026-11-14T16:22","n":"BUDI SANTOSO PRAKOSO","d":"CICILAN ISTRI","k":0,"a":750000,"v":"Cicilan Umroh Rina Marlina","i":"INV.2026/DEMO/004","s":"manual","b":"m-nov-4"},{"r":"FT26320Z1L5H","t":"2026-11-16T08:30","n":"","d":"BIAYA ADMIN","k":15000,"a":0,"v":"","i":"","s":"","b":""},{"r":"FT26322M6V8J","t":"2026-11-18T11:47","n":"DEWI KARTIKA SARI","d":"KEMITRAAN","k":0,"a":1250000,"v":"Cicilan Kemitraan Dewi Kartika Sari","i":"INV.2026/DEMO/005","s":"manual","b":"m-nov-5"},{"r":"QR241126","t":"2026-11-24T19:03","n":"","d":"QR 241126 7712 QRIS PEMBAYARAN","k":0,"a":500000,"v":"","i":"","s":"","b":""}]},"2026-12-01":{"m":"2026-12","rows":[{"r":"FT26341A8K2P","t":"2026-12-07T10:15","n":"SITI AMINAH R","d":"TRF CICILAN UMROH","k":0,"a":1500000,"v":"","i":"","s":"","b":""},{"r":"QR101226A","t":"2026-12-10T20:41","n":"","d":"QR 101226 4821 QRIS PEMBAYARAN","k":0,"a":350000,"v":"","i":"","s":"","b":""},{"r":"FT26344H3T9D","t":"2026-12-10T14:02","n":"AHMAD FAUZAN","d":"TRF DP","k":0,"a":2000000,"v":"","i":"","s":"","b":""},{"r":"FT26346W5R1E","t":"2026-12-12T09:28","n":"HJ NURUL HASANAH","d":"TRF CICILAN","k":0,"a":1000000,"v":"","i":"","s":"","b":""},{"r":"FT26347J7M4Q","t":"2026-12-13T15:55","n":"DEWI KARTIKA SARI","d":"KEMITRAAN","k":0,"a":1250000,"v":"Cicilan Kemitraan Dewi Kartika Sari","i":"INV.2026/DEMO/005","s":"app","b":"b-dewi-1"},{"r":"FT26349C2X6N","t":"2026-12-15T08:10","n":"HENDRA GUNAWAN","d":"DP UMROH","k":0,"a":1000000,"v":"","i":"","s":"","b":""},{"r":"FT26350L9B3S","t":"2026-12-16T12:00","n":"","d":"BIAYA ADMIN","k":15000,"a":0,"v":"","i":"","s":"","b":""}]}},"info":{"2026-11":{"m":"2026-11","total":7,"masuk":6,"valid":5,"at":1797479658348},"2026-12":{"m":"2026-12","total":7,"masuk":6,"valid":1,"at":1797479658348}},"bukti":{"j-siti-aminah-rahmawati_2026-11":{"j":"j-siti-aminah-rahmawati","m":"2026-11","items":[{"id":"m-nov-1","tgl":"2026-11-06","jam":"09:12:00","ref":"FT26310K7Q2M","nom":1500000,"pengirim":"SITI AMINAH R","bank":"BSI","jenis":"TRANSFER","asset":"","mr":"FT26310K7Q2M","mt":"2026-11-06T09:12","program":"Cicilan Umroh","akun":"21001","kas":"","inv":"INV.2026/DEMO/001","ket":"Riwayat (contoh)","ts":1793931120000}]},"j-nurul-hasanah_2026-11":{"j":"j-nurul-hasanah","m":"2026-11","items":[{"id":"m-nov-2","tgl":"2026-11-08","jam":"13:40:00","ref":"FT26312P4D8X","nom":1000000,"pengirim":"HJ NURUL HASANAH","bank":"BSI","jenis":"TRANSFER","asset":"","mr":"FT26312P4D8X","mt":"2026-11-08T13:40","program":"Cicilan Umroh","akun":"21001","kas":"","inv":"INV.2026/DEMO/003","ket":"Riwayat (contoh)","ts":1794120000000}]},"j-ahmad-fauzan-hidayat_2026-11":{"j":"j-ahmad-fauzan-hidayat","m":"2026-11","items":[{"id":"m-nov-3","tgl":"2026-11-11","jam":"10:05:00","ref":"FT26315B2N6T","nom":2000000,"pengirim":"AHMAD FAUZAN","bank":"BSI","jenis":"TRANSFER","asset":"","mr":"FT26315B2N6T","mt":"2026-11-11T10:05","program":"Cicilan DP Umroh","akun":"21013","kas":"","inv":"INV.2026/DEMO/002","ket":"Riwayat (contoh)","ts":1794366300000}]},"j-rina-marlina_2026-11":{"j":"j-rina-marlina","m":"2026-11","items":[{"id":"m-nov-4","tgl":"2026-11-14","jam":"16:22:00","ref":"FT26318R9C3W","nom":750000,"pengirim":"BUDI SANTOSO PRAKOSO","bank":"BSI","jenis":"TRANSFER","asset":"","mr":"FT26318R9C3W","mt":"2026-11-14T16:22","program":"Cicilan Umroh","akun":"21001","kas":"","inv":"INV.2026/DEMO/004","ket":"Riwayat (contoh)","ts":1794648120000}]},"j-dewi-kartika-sari_2026-11":{"j":"j-dewi-kartika-sari","m":"2026-11","items":[{"id":"m-nov-5","tgl":"2026-11-18","jam":"11:47:00","ref":"FT26322M6V8J","nom":1250000,"pengirim":"DEWI KARTIKA SARI","bank":"BSI","jenis":"TRANSFER","asset":"","mr":"FT26322M6V8J","mt":"2026-11-18T11:47","program":"Cicilan Kemitraan","akun":"21021","kas":"","inv":"INV.2026/DEMO/005","ket":"Riwayat (contoh)","ts":1794977220000}]},"j-dewi-kartika-sari_2026-12":{"j":"j-dewi-kartika-sari","m":"2026-12","items":[{"id":"b-dewi-1","tgl":"2026-12-13","jam":"15:55:00","ref":"FT26347J7M4Q","nom":1250000,"pengirim":"DEWI KARTIKA SARI","bank":"BSI","jenis":"TRANSFER","asset":"bukti-05.svg","mr":"FT26347J7M4Q","mt":"2026-12-13T15:55","program":"Cicilan Kemitraan","akun":"21021","kas":"","inv":"INV.2026/DEMO/005","ket":"","ts":1797152100000}]}},"inbox":{"b-demo-01":{"asset":"bukti-01.svg","src":"IMG-20261207-WA0012.jpg","wa":{"pengirim":"Siti Aminah","waktu":"07/12/26 10.20"},"tgl":"2026-12-07","jam":"10:14:51","ref":"FT26341A8K2P","nom":1500000,"pengirim":"SITI AMINAH R","bank":"BSI","jenis":"TRANSFER","j":"j-siti-aminah-rahmawati","st":"cocok","why":"No. referensi FT","mr":"FT26341A8K2P","cands":[],"ts":1796613291000},"b-demo-02":{"asset":"bukti-02.svg","src":"IMG-20261210-WA0031.jpg","wa":{"pengirim":"Rina Marlina","waktu":"10/12/26 20.45"},"tgl":"2026-12-10","jam":"20:41:07","ref":"000948214821","nom":350000,"pengirim":"RINA MARLINA","bank":"DANA","jenis":"QRIS","j":"j-rina-marlina","st":"cocok","why":"Kode QR 101226 4821","mr":"QR101226A","cands":[],"ts":1796910067000},"b-demo-03":{"asset":"bukti-03.svg","src":"IMG-20261210-WA0040.jpg","wa":{"pengirim":"Ahmad Fauzan","waktu":"10/12/26 14.10"},"tgl":"2026-12-10","jam":"14:01:33","ref":"FT26344H3T9D","nom":200000,"pengirim":"AHMAD FAUZAN","bank":"BSI","jenis":"TRANSFER","j":"j-ahmad-fauzan-hidayat","st":"cek","why":"No. referensi FT cocok, tetapi nominal berbeda (mutasi 2000000)","mr":"FT26344H3T9D","cands":["FT26344H3T9D"],"ts":1796886093000},"b-demo-04":{"asset":"bukti-04.svg","src":"IMG-20261212-WA0007.jpg","wa":{"pengirim":"Nurul Hasanah","waktu":"12/12/26 09.35"},"tgl":"2026-12-12","jam":"09:27:12","ref":"2026121209271288","nom":1000000,"pengirim":"HJ NURUL HASANAH","bank":"Mandiri","jenis":"TRANSFER","j":"j-nurul-hasanah","st":"cocok","why":"Nominal, tanggal, dan nama pengirim sama","mr":"FT26346W5R1E","cands":[],"ts":1797042432000},"b-demo-05":{"asset":"bukti-05.svg","src":"IMG-20261214-WA0019.jpg","wa":{"pengirim":"Dewi Kartika","waktu":"14/12/26 08.02"},"tgl":"2026-12-13","jam":"15:54:40","ref":"FT26347J7M4Q","nom":1250000,"pengirim":"DEWI KARTIKA SARI","bank":"BSI","jenis":"TRANSFER","j":"j-dewi-kartika-sari","st":"dipakai","why":"No. referensi FT sudah divalidasi untuk \"Cicilan Kemitraan Dewi Kartika Sari\". Kemungkinan bukti ganda.","mr":"FT26347J7M4Q","cands":["FT26347J7M4Q"],"ts":1797152080000},"b-demo-06":{"asset":"bukti-06.svg","src":"IMG-20261216-WA0050.jpg","wa":{"pengirim":"Rina Marlina","waktu":"16/12/26 19.30"},"tgl":"2026-12-16","jam":"19:22:05","ref":"FT26350Q4E7Y","nom":750000,"pengirim":"BUDI SANTOSO PRAKOSO","bank":"BSI","jenis":"TRANSFER","j":"j-rina-marlina","st":"belum","why":"Belum ada di mutasi yang sudah diimpor","mr":"","cands":[],"ts":1797423725000}}};
+  const clone = o => JSON.parse(JSON.stringify(o));
+  let store;
+  const load = () => { try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) { } return clone(SEED); };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } };
+  store = load();
+  for (const c of ['jamaah', 'mutasi', 'info', 'bukti', 'inbox', 'uploads']) store[c] = store[c] || {};
+
+  const blobs = new Map(); // foto unggahan sesi ini
+  window.__src = id => {
+    if (!id) return '';
+    if (blobs.has(id)) return blobs.get(id);
+    if (store.uploads[id]) return store.uploads[id];
+    return 'bukti/' + id;
+  };
+  window.__demoReset = () => { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
+
+  const listeners = {};
+  const snapDoc = (col, id) => ({ id, exists: id in store[col], data: () => clone(store[col][id]) });
+  function emit(col, changes) {
+    persist();
+    for (const fn of listeners[col] || []) {
+      const docs = Object.keys(store[col]).map(id => snapDoc(col, id));
+      setTimeout(() => fn({ docs, docChanges: () => changes, metadata: { fromCache: false } }), 0);
+    }
+  }
+  const split = p => { const i = p.indexOf('/'); return [p.slice(0, i), p.slice(i + 1)]; };
+  const db = {
+    collection(col) {
+      store[col] = store[col] || {};
+      const q = filt => ({
+        where: (f, op, v) => q(d => (!filt || filt(d)) && d[f] === v),
+        get: async () => ({ docs: Object.keys(store[col]).filter(id => !filt || filt(store[col][id])).map(id => snapDoc(col, id)) }),
+        onSnapshot(fn, err) {
+          (listeners[col] = listeners[col] || []).push(fn);
+          const docs = Object.keys(store[col]).map(id => snapDoc(col, id));
+          setTimeout(() => fn({ docs, docChanges: () => docs.map(doc => ({ type: 'added', doc })), metadata: { fromCache: false } }), 30);
+          return () => { listeners[col] = listeners[col].filter(x => x !== fn); };
+        }
+      });
+      return q(null);
+    },
+    doc(path) {
+      const [col, id] = split(path); store[col] = store[col] || {};
+      return {
+        get: async () => snapDoc(col, id),
+        set: async d => { const t = id in store[col] ? 'modified' : 'added'; store[col][id] = clone(d); emit(col, [{ type: t, doc: snapDoc(col, id) }]); },
+        update: async p => { if (!(id in store[col])) throw new Error('Data tidak ditemukan'); Object.assign(store[col][id], clone(p)); emit(col, [{ type: 'modified', doc: snapDoc(col, id) }]); },
+        delete: async () => { if (!(id in store[col])) return; const doc = snapDoc(col, id); delete store[col][id]; emit(col, [{ type: 'removed', doc }]); }
+      };
+    }
+  };
+  const assets = {
+    upload: blob => new Promise((res, rej) => {
+      const id = 'up-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      blobs.set(id, URL.createObjectURL(blob));
+      const r = new FileReader();
+      r.onload = () => { if (String(r.result).length < 400000) { store.uploads[id] = r.result; persist(); } res({ id }); };
+      r.onerror = () => res({ id });
+      r.readAsDataURL(blob);
+    })
+  };
+  const downloads = {
+    save: async ({ filename, data }) => {
+      const url = URL.createObjectURL(data); const a = document.createElement('a');
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+  };
+  const tools = { db, assets, downloads, sample: null };
+  window.claude = { use: async name => tools[name] ?? null };
+})();
+
+</script>
+<script>
+{
+const C = window.Core;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rp = C.rupiah;
+let db = null, assets = null, dl = null, sample = null;
+const S = { jamaah: new Map(), inbox: new Map(), info: new Map(), mon: new Map(), files: new Map(), filter: 'semua', shown: 40, month: '', mShown: 100, reading: false, ready: false };
+const LABEL = { baca: 'Belum terbaca', gagal: 'Perlu diisi manual', cocok: 'Cocok dengan mutasi', cek: 'Perlu dicek', belum: 'Belum ada di mutasi', dipakai: 'Bukti ganda?' };
+const FILTERS = [['semua', 'Semua'], ['cocok', 'Cocok'], ['cek', 'Perlu dicek'], ['dipakai', 'Bukti ganda'], ['belum', 'Belum di mutasi'], ['baca', 'Belum terbaca']];
+const thisYear = new Date().getFullYear();
+
+function toast(m, ms = 4500) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', ms); }
+let wq = Promise.resolve();
+const W = fn => (wq = wq.then(fn, fn)).catch(e => { console.error(e); toast('Gagal menyimpan: ' + (e && (e.message || e.code) || e)); throw e; });
+const errMsg = e => (e && (e.message || e.code)) || String(e);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${C.pad(d.getMonth() + 1)}-${C.pad(d.getDate())}`; };
+const monthsAround = t => { const p = String(t).slice(0, 10).split('-').map(Number); const m = `${p[0]}-${C.pad(p[1])}`; const out = [m]; if (p[2] >= 26) { const n = p[1] === 12 ? `${p[0] + 1}-01` : `${p[0]}-${C.pad(p[1] + 1)}`; out.push(n); } return out; };
+const strip = r => { const o = {}; for (const k in r) if (k[0] !== '_') o[k] = r[k]; return o; };
+const invFor = (j, y) => (j.inv && (j.inv[y] || j.inv[Object.keys(j.inv).sort().pop()])) || '';
+const slug = s => C.normName(s).toLowerCase().replace(/\s+/g, '-').slice(0, 60) || 'tanpa-nama';
+
+// pustaka dimuat saat perlu
+const libs = {};
+const lib = (url, name) => libs[url] || (libs[url] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.onload = () => res(window[name]); s.onerror = () => { delete libs[url]; rej(new Error('Gagal memuat ' + name)); }; document.head.appendChild(s); }));
+const XL = () => lib('vendor/xlsx.full.min.js', 'XLSX');
+const ZIP = () => lib('vendor/jszip.min.js', 'JSZip');
+
+// ---------- navigasi
+const VIEWS = ['bukti', 'mutasi', 'rekap', 'jamaah'];
+const view = () => VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'bukti';
+function route() {
+  const v = view();
+  $$('section[data-v]').forEach(s => s.classList.toggle('on', s.dataset.v === v));
+  $$('#nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (!S.ready) return;
+  if (v === 'mutasi') renderBars();
+  if (v === 'jamaah') renderJ();
+  if (v === 'rekap') fillRekapSel();
+}
+window.addEventListener('hashchange', route);
+route();
+
+// ---------- angka di kepala halaman
+function figs() {
+  const items = [...S.inbox.values()];
+  $('#fInbox').textContent = items.length.toLocaleString('id-ID');
+  $('#fCocok').textContent = items.filter(i => i.st === 'cocok' && i.j).length.toLocaleString('id-ID');
+  let b = 0; for (const x of S.info.values()) b += (x.masuk || 0) - (x.valid || 0);
+  $('#fBelum').textContent = S.info.size ? b.toLocaleString('id-ID') : '–';
+  $('#fJamaah').textContent = S.jamaah.size.toLocaleString('id-ID');
+}
+
+let jOptsCache = null;
+function jOpts(sel) {
+  if (!jOptsCache) jOptsCache = [...S.jamaah.values()].filter(j => j.aktif !== false).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+  return '<option value="">Pilih jamaah</option>' + jOptsCache.map(j => `<option value="${esc(j.key)}"${j.key === sel ? ' selected' : ''}>${esc(j.nama)}${j.id ? ' · ' + esc(j.id) : ''} · ${esc(j.program)}</option>`).join('');
+}
+
+// ---------- mutasi di penyimpanan
+async function loadMonth(m) {
+  if (!S.mon.has(m)) {
+    const p = (async () => {
+      const s = await db.collection('mutasi').where('m', '==', m).get();
+      const chunks = s.docs.map(d => ({ id: d.id, rows: (d.data().rows || []).map(r => ({ ...r })) })).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+      const rows = [];
+      for (const c of chunks) for (const r of c.rows) { r._c = c.id; rows.push(r); }
+      return { m, chunks, rows };
+    })();
+    S.mon.set(m, p);
+    p.catch(() => S.mon.delete(m));
+  }
+  return S.mon.get(m);
+}
+function saveChunk(mo, cid) { const c = mo.chunks.find(x => x.id === cid); const rows = c.rows.map(strip); return W(() => db.doc('mutasi/' + cid).set({ m: mo.m, rows })); }
+function updateInfo(mo) {
+  const masukRows = mo.rows.filter(r => r.a > 0);
+  const d = { m: mo.m, total: mo.rows.length, masuk: masukRows.length, valid: masukRows.filter(r => r.v).length, at: Date.now() };
+  return W(() => db.doc('info/' + mo.m).set(d));
+}
+async function findRow(ref, tgl) {
+  const ms = tgl ? monthsAround(tgl) : [];
+  for (const m of [...ms, ...[...S.info.keys()].filter(x => !ms.includes(x))]) {
+    if (!S.info.has(m)) continue;
+    const mo = await loadMonth(m); const row = mo.rows.find(r => r.r === ref);
+    if (row) return { mo, row };
+  }
+  return null;
+}
+
+// ---------- pencocokan
+async function doMatch(it) {
+  if (!it.tgl) return { st: 'cek', why: 'Tanggal transfer belum diisi', mr: '', cands: [] };
+  const rows = []; const miss = [];
+  for (const m of monthsAround(it.tgl)) { if (S.info.has(m)) rows.push(...(await loadMonth(m)).rows); else miss.push(m); }
+  if (!rows.length) return { st: 'belum', why: `Mutasi ${C.bulanID(it.tgl.slice(0, 7))} belum diimpor`, mr: '', cands: [] };
+  const r = C.match(it, rows);
+  const out = { st: r.st, why: r.why + (r.st === 'belum' && miss.length ? ` (mutasi ${miss.map(C.bulanID).join(', ')} belum diimpor)` : ''), mr: r.r || '', cands: r.cands || [] };
+  if (!it.j) {
+    const row = r.r && rows.find(x => x.r === r.r);
+    const s = C.suggest([it.pengirim, it.wa && it.wa.pengirim, row && row.n], [...S.jamaah.values()]);
+    if (s.length === 1) out.j = s[0].key;
+  }
+  return out;
+}
+const saveItem = (id, patch) => W(() => db.doc('inbox/' + id).update(patch));
+async function rematch(it) { const m = await doMatch(it); Object.assign(it, m); await saveItem(it.id, m); }
+
+// ---------- baca foto dengan Claude
+const PROMPT = `Kamu membaca SATU foto bukti transfer bank atau pembayaran QRIS ke PT Baitullah Cahaya Lillah (BTravel).
+Kembalikan HANYA objek JSON dengan kunci berikut:
+"tanggal": tanggal transaksi, format YYYY-MM-DD
+"jam": jam transaksi, format HH:MM:SS (24 jam)
+"ref": nomor referensi persis seperti tertulis. Untuk QRIS utamakan RRN / No. Referensi / Reference Number. Jika ada kode yang diawali FT, tulis kode FT itu.
+"nominal": jumlah yang dibayar dalam rupiah sebagai angka, tanpa pemisah ribuan, desimal memakai titik
+"pengirim": nama pengirim atau pembayar jika tertulis
+"bank": bank atau aplikasi pembayar, misalnya BSI, BCA, Mandiri, DANA, GoPay, OVO
+"jenis": "QRIS" atau "TRANSFER"
+"tujuan": nama penerima atau merchant jika tertulis
+Jangan menebak. Bagian yang tidak terbaca diisi string kosong atau 0. Jika foto bukan bukti pembayaran, semua dikosongkan.`;
+const STOP = {};
+async function readOne(it) {
+  let blob = S.files.get(it.id);
+  if (!blob) { const r = await fetch(__src(it.asset)); if (!r.ok) throw new Error('Foto tidak bisa diambil'); blob = await r.blob(); }
+  try {
+    const v = await sample.json(PROMPT, { images: [blob], modelTier: 'quick' }) || {};
+    const p = { tgl: /^\d{4}-\d{2}-\d{2}$/.test(v.tanggal || '') ? v.tanggal : '', jam: String(v.jam || ''), ref: String(v.ref || '').trim(), nom: C.num(v.nominal), pengirim: String(v.pengirim || ''), bank: String(v.bank || ''), jenis: String(v.jenis || ''), tujuan: String(v.tujuan || '') };
+    Object.assign(it, p);
+    const m = (p.tgl || p.ref || p.nom) ? await doMatch(it) : { st: 'gagal', why: 'Tidak terbaca sebagai bukti pembayaran. Isi manual atau hapus.', mr: '', cands: [] };
+    await saveItem(it.id, { ...p, ...m });
+  } catch (e) {
+    if (e === STOP) throw e;
+    if (e && (e.code === 'rate_limited')) { toast('Batas pembacaan foto sedang penuh. Tekan "Baca foto yang belum terbaca" lagi beberapa menit lagi.', 8000); throw STOP; }
+    if (e && e.code === 'not_granted') { sample = null; $('#noSample').hidden = false; throw STOP; }
+    await saveItem(it.id, { st: 'gagal', why: 'Foto tidak terbaca otomatis. Isi manual.' });
+  }
+}
+async function readQueue() {
+  if (S.reading) return;
+  if (!sample) { $('#noSample').hidden = false; return; }
+  S.reading = true; const done = new Set();
+  try {
+    for (;;) {
+      const todo = [...S.inbox.values()].filter(i => i.st === 'baca' && !done.has(i.id));
+      if (!todo.length) break;
+      $('#bulkNote').textContent = `Membaca foto… sisa ${todo.length}`;
+      done.add(todo[0].id);
+      await readOne(todo[0]);
+    }
+  } catch (e) { if (e !== STOP) toast('Pembacaan berhenti: ' + errMsg(e)); }
+  finally { S.reading = false; $('#bulkNote').textContent = ''; }
+}
+
+// ---------- unggah
+async function shrink(f) {
+  try {
+    const bm = await createImageBitmap(f); const k = Math.min(1, 1400 / Math.max(bm.width, bm.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b || f), 'image/jpeg', 0.85));
+  } catch { return f; }
+}
+async function fromZip(f) {
+  const JSZip = await ZIP(); const z = await JSZip.loadAsync(f);
+  const ents = Object.values(z.files);
+  const txt = ents.find(e => !e.dir && /\.txt$/i.test(e.name));
+  const map = txt ? C.parseWA(await txt.async('string')) : {};
+  const out = [];
+  for (const e of ents) {
+    if (e.dir || !/\.(jpe?g|png|webp)$/i.test(e.name)) continue;
+    const base = e.name.split('/').pop();
+    const type = /png$/i.test(base) ? 'image/png' : /webp$/i.test(base) ? 'image/webp' : 'image/jpeg';
+    out.push({ file: new File([await e.async('blob')], base, { type }), name: base, wa: map[base] || null });
+  }
+  return out;
+}
+async function addFiles(files) {
+  if (!assets) { toast('Unggah foto hanya bisa oleh pemilik atau Editor aplikasi.'); return; }
+  const note = $('#upNote'); let list = [];
+  try {
+    for (const f of files) {
+      if (/\.zip$/i.test(f.name)) { note.textContent = `Membuka ${f.name}…`; list.push(...await fromZip(f)); }
+      else if (/^image\//.test(f.type)) list.push({ file: f, name: f.name, wa: null });
+    }
+  } catch (e) { note.textContent = 'File tidak bisa dibuka: ' + errMsg(e); return; }
+  const have = new Set([...S.inbox.values()].map(i => i.src));
+  const skip = list.filter(x => have.has(x.name)).length; list = list.filter(x => !have.has(x.name));
+  let n = 0, bad = 0;
+  for (const x of list) {
+    n++; note.textContent = `Mengunggah ${n} dari ${list.length}…`;
+    try {
+      const blob = await shrink(x.file);
+      const a = await assets.upload(blob);
+      const id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const doc = { asset: a.id, src: x.name, wa: x.wa, st: 'baca', ts: Date.now(), tgl: '', jam: '', ref: '', nom: 0, pengirim: '', bank: '', jenis: '', j: '', mr: '', why: '', cands: [] };
+      if (x.wa && x.wa.pengirim) { const s = C.suggest([x.wa.pengirim], [...S.jamaah.values()]); if (s.length === 1) doc.j = s[0].key; }
+      S.files.set(id, blob);
+      await W(() => db.doc('inbox/' + id).set(doc));
+      if (!S.inbox.has(id)) S.inbox.set(id, { ...doc, id });
+    } catch (e) { bad++; if (e && e.code === 'quota_exceeded') { note.textContent = 'Penyimpanan penuh: ' + e.message; return; } }
+  }
+  note.textContent = `${list.length - bad} foto masuk${skip ? `, ${skip} dilewati karena sudah ada` : ''}${bad ? `, ${bad} gagal diunggah` : ''}.`;
+  readQueue();
+}
+$('#pickBtn').onclick = () => $('#pick').click();
+$('#pick').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+const drop = $('#drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+
+// ---------- daftar bukti
+$('#fil').innerHTML = FILTERS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === S.filter}">${l} <span data-c="${k}"></span></button>`).join('');
+$('#fil').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.filter = b.dataset.k; S.shown = 40; $$('#fil button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderItems(); };
+$('#q').oninput = () => { S.shown = 40; renderItems(); };
+$('#more').onclick = () => { S.shown += 40; renderItems(); };
+let rih; const renderItemsSoon = () => { clearTimeout(rih); rih = setTimeout(renderItems, 120); };
+function itemList() {
+  const q = $('#q').value.trim().toLowerCase();
+  return [...S.inbox.values()].filter(i => {
+    if (S.filter !== 'semua' && !(S.filter === 'baca' ? (i.st === 'baca' || i.st === 'gagal') : i.st === S.filter)) return false;
+    if (!q) return true;
+    const j = S.jamaah.get(i.j);
+    return [i.ref, i.nom, i.pengirim, i.wa && i.wa.pengirim, j && j.nama, i.mr].join(' ').toLowerCase().includes(q);
+  }).sort((a, b) => (a.tgl || '9') .localeCompare(b.tgl || '9') || (a.jam || '').localeCompare(b.jam || '') || a.ts - b.ts);
+}
+function renderItems() {
+  const box = $('#items');
+  if (box.contains(document.activeElement) && document.activeElement.matches('input,select')) { S.pend = true; return; }
+  S.pend = false;
+  const counts = {}; for (const i of S.inbox.values()) { const k = i.st === 'gagal' ? 'baca' : i.st; counts[k] = (counts[k] || 0) + 1; }
+  counts.semua = S.inbox.size;
+  $$('#fil [data-c]').forEach(s => s.textContent = counts[s.dataset.c] ? `(${counts[s.dataset.c]})` : '');
+  const L = itemList();
+  if (!L.length) { box.innerHTML = `<p class="note">${S.inbox.size ? 'Tidak ada bukti pada filter ini.' : 'Belum ada bukti transfer. Unggah foto dari grup WhatsApp untuk mulai.'}</p>`; $('#more').hidden = true; return; }
+  box.innerHTML = L.slice(0, S.shown).map(i => {
+    const wa = i.wa && i.wa.pengirim ? `WA: ${esc(i.wa.pengirim)}${i.wa.waktu ? ' · ' + esc(i.wa.waktu) : ''}` : esc(i.src || '');
+    return `<div class="it" data-id="${esc(i.id)}">
+      <img src="${esc(__src(i.asset))}" alt="Foto bukti transfer" loading="lazy" data-a="zoom">
+      <div>
+        <div class="row" style="justify-content:space-between"><span class="chip st-${esc(i.st)}">${esc(LABEL[i.st] || i.st)}</span><span class="note">${wa}</span></div>
+        <div class="g" style="margin-top:8px">
+          <div><label>Tanggal transfer</label><input type="date" data-f="tgl" value="${esc(i.tgl)}"></div>
+          <div><label>Jam</label><input data-f="jam" value="${esc(i.jam)}"></div>
+          <div><label>No. referensi / RRN</label><input data-f="ref" value="${esc(i.ref)}"></div>
+          <div><label>Nominal</label><input inputmode="decimal" data-f="nom" value="${i.nom ? esc(i.nom) : ''}"></div>
+          <div><label>Pengirim</label><input data-f="pengirim" value="${esc(i.pengirim)}"></div>
+          <div><label>Jamaah</label><select data-f="j">${jOpts(i.j)}</select></div>
+        </div>
+        <p class="why">${esc(i.why || '')}${i.mr ? ` · <strong>${esc(i.mr)}</strong>` : ''}</p>
+        <div class="acts">
+          <button class="acc" data-a="val"${i.st === 'cocok' || i.st === 'cek' ? '' : ' disabled'}>Validasi</button>
+          <button data-a="pick">Pilih baris mutasi</button>
+          <button data-a="inv"${i.j ? '' : ' disabled'}>Bukti bayar</button>
+          <button data-a="read"${sample ? '' : ' hidden'}>Baca ulang</button>
+          <button data-a="del">Hapus</button>
+        </div>
+      </div></div>`;
+  }).join('');
+  $('#more').hidden = L.length <= S.shown;
+}
+$('#items').addEventListener('focusout', () => setTimeout(() => { if (S.pend) renderItems(); }, 50));
+$('#items').addEventListener('change', async e => {
+  const f = e.target.dataset.f; if (!f) return;
+  const id = e.target.closest('.it').dataset.id; const it = S.inbox.get(id); if (!it) return;
+  const v = f === 'nom' ? C.num(e.target.value) : e.target.value.trim();
+  it[f] = v; await saveItem(id, { [f]: v });
+  if (f !== 'j') await rematch(it);
+  figs();
+});
+$('#items').addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const id = b.closest('.it').dataset.id; const it = S.inbox.get(id); if (!it) return;
+  const a = b.dataset.a;
+  if (a === 'zoom') return openDlg(`<img src="${esc(__src(it.asset))}" alt="Foto bukti transfer" style="width:100%;border-radius:10px"><div class="row" style="justify-content:flex-end;margin-top:10px"><button data-close>Tutup</button></div>`);
+  if (a === 'del') return confirmDlg('Hapus bukti ini dari daftar? Fotonya tetap tersimpan di arsip aplikasi.', () => W(() => db.doc('inbox/' + id).delete()));
+  if (a === 'read') { if (!sample) return; b.disabled = true; try { await readOne(it); } catch { } return; }
+  if (a === 'pick') return pickRow(it);
+  if (a === 'inv') return invoiceForItem(it);
+  if (a === 'val') { b.disabled = true; try { await validate(it); toast('Tervalidasi dan tercatat di rekap jamaah.'); } catch (x) { toast(errMsg(x)); b.disabled = false; } }
+});
+$('#bulkBtn').onclick = async () => {
+  const L = [...S.inbox.values()].filter(i => i.st === 'cocok' && i.j && i.mr);
+  if (!L.length) return toast('Belum ada bukti yang cocok dan sudah punya jamaah.');
+  const btn = $('#bulkBtn'); btn.disabled = true; let ok = 0, bad = 0;
+  for (const it of L) { $('#bulkNote').textContent = `Memvalidasi ${ok + bad + 1} dari ${L.length}…`; try { await validate(it); ok++; } catch { bad++; } }
+  $('#bulkNote').textContent = `${ok} tervalidasi${bad ? `, ${bad} perlu dicek` : ''}.`; btn.disabled = false;
+};
+$('#rematchBtn').onclick = async () => {
+  const L = [...S.inbox.values()].filter(i => i.st !== 'baca'); let n = 0;
+  for (const it of L) { n++; $('#bulkNote').textContent = `Mencocokkan ${n} dari ${L.length}…`; try { await rematch(it); } catch { } }
+  $('#bulkNote').textContent = 'Pencocokan selesai.';
+};
+$('#readBtn').onclick = () => { for (const i of S.inbox.values()) if (i.st === 'gagal' && !i.tgl && !i.ref) i.st = 'baca'; readQueue(); };
+
+async function pickRow(it) {
+  if (!it.tgl) return toast('Isi tanggal transfer dulu.');
+  const d0 = C.dayNo(it.tgl); let rows = [];
+  for (const m of monthsAround(it.tgl)) if (S.info.has(m)) rows.push(...(await loadMonth(m)).rows);
+  C.prep(rows);
+  rows = rows.filter(r => r.a > 0 && r._day >= d0 - 1 && r._day <= d0 + 4);
+  const byNom = it.nom ? rows.filter(r => Math.abs(r.a - it.nom) < 1) : [];
+  const show = (byNom.length ? byNom : rows).slice(0, 80);
+  if (!show.length) return toast('Tidak ada baris mutasi di sekitar tanggal itu. Impor mutasinya dulu.');
+  openDlg(`<h3>Pilih baris mutasi</h3><p class="note">${byNom.length ? 'Baris dengan nominal ' + esc(rp(it.nom)) : 'Semua uang masuk'} pada ${esc(C.tglID(it.tgl))} sampai 4 hari sesudahnya.</p>
+   <div class="scroll" style="max-height:60vh;overflow:auto"><table><tbody>${show.map(r => `<tr><td>${esc(r.t.replace('T', ' '))}<br><small>${esc(r.r)}</small></td><td>${esc(r.n || r.d)}</td><td class="n">${esc(rp(r.a))}</td><td>${r.v ? `<small>${esc(r.v)}</small>` : `<button data-r="${esc(r.r)}">Pilih</button>`}</td></tr>`).join('')}</tbody></table></div>
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button data-close>Tutup</button></div>`, async e => {
+    const b = e.target.closest('[data-r]'); if (!b) return;
+    const patch = { mr: b.dataset.r, st: 'cocok', why: 'Dipilih manual', cands: [] };
+    Object.assign(it, patch); await saveItem(it.id, patch); closeDlg();
+  });
+}
+
+// ---------- validasi
+async function addEntry(key, e) {
+  const id = `${key}_${(e.tgl || e.mt).slice(0, 7)}`;
+  return W(async () => {
+    const s = await db.doc('bukti/' + id).get();
+    const items = s.exists ? [...(s.data().items || [])] : [];
+    const i = items.findIndex(x => x.id === e.id); if (i >= 0) items[i] = e; else items.push(e);
+    await db.doc('bukti/' + id).set({ j: key, m: id.slice(-7), items });
+  });
+}
+async function validate(it) {
+  const j = S.jamaah.get(it.j); if (!j) throw new Error('Pilih jamaah dulu.');
+  if (!it.mr) throw new Error('Belum ada baris mutasi yang cocok.');
+  const f = await findRow(it.mr, it.tgl); if (!f) throw new Error('Baris mutasi tidak ditemukan.');
+  const { mo, row } = f;
+  if (row.v && row.b !== it.id) throw new Error('Baris mutasi ini sudah divalidasi untuk ' + row.v);
+  const y = (it.tgl || row.t).slice(0, 4); const inv = invFor(j, y);
+  row.v = `${j.program} ${j.nama}`; row.i = inv; row.b = it.id; row.s = 'app';
+  await saveChunk(mo, row._c); await updateInfo(mo);
+  const e = { id: it.id, tgl: it.tgl || row.t.slice(0, 10), jam: it.jam || '', ref: it.ref || '', nom: row.a, pengirim: it.pengirim || '', bank: it.bank || '', jenis: it.jenis || '', asset: it.asset || '', mr: row.r, mt: row.t, program: j.program, akun: j.akun || C.akunProgram(j.program), kas: /QR/i.test(row.d) || /QRIS/i.test(it.jenis) ? '12003' : '', inv, ket: '', ts: Date.now() };
+  await addEntry(j.key, e);
+  if (S.inbox.has(it.id)) await W(() => db.doc('inbox/' + it.id).delete());
+  S.ledger = null;
+}
+async function unvalidate(key, e) {
+  const id = `${key}_${(e.tgl || e.mt).slice(0, 7)}`;
+  await W(async () => {
+    const s = await db.doc('bukti/' + id).get(); if (!s.exists) return;
+    await db.doc('bukti/' + id).set({ ...s.data(), items: (s.data().items || []).filter(x => x.id !== e.id) });
+  });
+  if (e.mr) { const f = await findRow(e.mr, e.tgl); if (f && f.row.b === e.id) { f.row.v = ''; f.row.i = ''; f.row.b = ''; f.row.s = ''; await saveChunk(f.mo, f.row._c); await updateInfo(f.mo); } }
+  if (e.asset) await W(() => db.doc('inbox/' + e.id).set({ asset: e.asset, src: '', wa: null, st: 'cek', ts: Date.now(), tgl: e.tgl, jam: e.jam, ref: e.ref, nom: e.nom, pengirim: e.pengirim, bank: e.bank, jenis: e.jenis, j: key, mr: e.mr || '', why: 'Validasi dibatalkan. Periksa lagi.', cands: [] }));
+}
+
+// ---------- impor mutasi
+$('#mutBtn').onclick = () => $('#mutFile').click();
+$('#mutFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const note = $('#mutNote'); note.textContent = 'Membaca ' + f.name + '…';
+  try {
+    const XLSX = await XL();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const { rows, notes } = C.parseMutasi(XLSX, wb);
+    if (!rows.length) { note.textContent = 'Tidak ada baris mutasi yang terbaca. ' + notes.join('; '); return; }
+    const by = new Map(); for (const r of rows) { const m = r.t.slice(0, 7); if (!by.has(m)) by.set(m, []); by.get(m).push(r); }
+    let k = 0;
+    for (const [m, list] of [...by].sort()) {
+      k++; note.textContent = `Menyimpan ${C.bulanID(m)} (${k} dari ${by.size})…`;
+      const mo = await loadMonth(m);
+      const old = new Map(mo.rows.map(r => [r.r, r]));
+      for (const r of list) { const ex = old.get(r.r); if (ex && ex.v) continue; old.set(r.r, ex && !r.v ? { ...r, b: ex.b || '' } : r); }
+      const all = [...old.values()].map(strip).sort((a, b) => a.t.localeCompare(b.t));
+      const chunks = []; for (let i = 0; i < all.length; i += 250) chunks.push({ id: `${m}-${String(chunks.length + 1).padStart(2, '0')}`, rows: all.slice(i, i + 250) });
+      for (const c of chunks) await W(() => db.doc('mutasi/' + c.id).set({ m, rows: c.rows }));
+      for (const c of mo.chunks) if (!chunks.some(x => x.id === c.id)) await W(() => db.doc('mutasi/' + c.id).delete());
+      const nmo = { m, chunks: chunks.map(c => ({ id: c.id, rows: c.rows.map(r => ({ ...r, _c: c.id })) })), rows: [] };
+      for (const c of nmo.chunks) nmo.rows.push(...c.rows);
+      S.mon.set(m, Promise.resolve(nmo));
+      await updateInfo(nmo);
+    }
+    note.textContent = `Selesai: ${rows.length.toLocaleString('id-ID')} baris dari ${by.size} bulan. ${notes.filter(x => /dilewati/.test(x)).join('; ')}`;
+    const L = [...S.inbox.values()].filter(i => i.st === 'belum' || i.st === 'cek');
+    for (const it of L) { try { await rematch(it); } catch { } }
+    renderBars();
+  } catch (x) { note.textContent = 'Impor gagal: ' + errMsg(x); }
+};
+
+function renderBars() {
+  const L = [...S.info.values()].sort((a, b) => a.m.localeCompare(b.m));
+  if (!L.length) { $('#bars').innerHTML = '<p class="note">Belum ada mutasi. Impor file mutasi di atas.</p>'; return; }
+  $('#bars').innerHTML = L.map(x => { const p = x.masuk ? Math.round(x.valid / x.masuk * 100) : 0; return `<div class="bar${x.m === S.month ? ' sel' : ''}" data-m="${esc(x.m)}" role="button" tabindex="0"><span>${esc(C.bulanID(x.m))}</span><div class="t"><i style="width:${p}%"></i></div><small>${x.valid.toLocaleString('id-ID')} / ${x.masuk.toLocaleString('id-ID')} · ${p}%</small></div>`; }).join('');
+}
+const openMonth = m => { S.month = m; S.mShown = 100; renderBars(); renderMonth(); };
+$('#bars').onclick = e => { const b = e.target.closest('[data-m]'); if (b) openMonth(b.dataset.m); };
+$('#bars').onkeydown = e => { const b = e.target.closest('[data-m]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openMonth(b.dataset.m); } };
+$('#mFilter').onchange = () => { S.mShown = 100; renderMonth(); };
+$('#mq').oninput = () => { S.mShown = 100; renderMonth(); };
+$('#mMore').onclick = () => { S.mShown += 100; renderMonth(); };
+async function renderMonth() {
+  if (!S.month) return;
+  $('#monthBox').hidden = false; $('#monthTitle').textContent = 'Mutasi ' + C.bulanID(S.month);
+  const mo = await loadMonth(S.month); const f = $('#mFilter').value; const q = $('#mq').value.trim().toLowerCase();
+  const L = mo.rows.filter(r => r.a > 0 && (f === 'semua' || (f === 'sudah' ? r.v : !r.v)) && (!q || [r.r, r.n, r.d, r.a, r.v].join(' ').toLowerCase().includes(q)));
+  const list = [...S.jamaah.values()];
+  $('#mRows').innerHTML = L.slice(0, S.mShown).map(r => {
+    let val;
+    if (r.v) val = `${esc(r.v)}<br><small>${esc(r.i)}${r.s === 'app' ? ' · dari bukti' : r.s === 'manual' ? ' · manual' : ''}</small>`;
+    else { const s = C.suggest([r.n], list); val = `${s.length === 1 ? `<small>Saran: ${esc(s[0].nama)}</small><br>` : ''}<button data-r="${esc(r.r)}" data-s="${s.length === 1 ? esc(s[0].key) : ''}">Validasi</button>`; }
+    return `<tr><td>${esc(r.t.replace('T', ' '))}</td><td><small>${esc(r.r)}</small></td><td>${esc(r.n)}${r.n ? '<br>' : ''}<small>${esc(r.d)}</small></td><td class="n">${esc(rp(r.a))}</td><td>${val}</td></tr>`;
+  }).join('') || '<tr><td colspan="5">Tidak ada baris.</td></tr>';
+  $('#mMore').hidden = L.length <= S.mShown;
+}
+$('#mRows').onclick = async e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  const f = await findRow(b.dataset.r, S.month + '-01'); if (!f) return;
+  const { mo, row } = f;
+  openDlg(`<h3>Validasi tanpa bukti foto</h3><p>${esc(row.t.replace('T', ' '))} · ${esc(rp(row.a))}<br><small>${esc(row.n || row.d)}</small></p>
+    <label>Jamaah</label><select id="mvJ">${jOpts(b.dataset.s)}</select>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button data-close>Batal</button><button class="acc" id="mvOk">Validasi</button></div>`, async ev => {
+    if (ev.target.id !== 'mvOk') return;
+    const j = S.jamaah.get($('#mvJ').value); if (!j) return toast('Pilih jamaah dulu.');
+    ev.target.disabled = true;
+    const id = 'm-' + row.r.replace(/[^\w.\-]/g, ''); const inv = invFor(j, row.t.slice(0, 4));
+    row.v = `${j.program} ${j.nama}`; row.i = inv; row.b = id; row.s = 'manual';
+    await saveChunk(mo, row._c); await updateInfo(mo);
+    const qk = C.qrKey(row.d);
+    await addEntry(j.key, { id, tgl: row.t.slice(0, 10), jam: row.t.slice(11), ref: qk ? `QR ${qk.slice(0, 6)} ${qk.slice(6)}` : '', nom: row.a, pengirim: row.n, bank: '', jenis: /QR/i.test(row.d) ? 'QRIS' : 'TRANSFER', asset: '', mr: row.r, mt: row.t, program: j.program, akun: j.akun || C.akunProgram(j.program), kas: /QR/i.test(row.d) ? '12003' : '', inv, ket: 'Validasi manual dari mutasi', ts: Date.now() });
+    closeDlg(); renderMonth(); toast('Tervalidasi.');
+  });
+};
+$('#expBtn').onclick = async () => {
+  if (!dl) return toast('Unduhan tidak tersedia di tampilan ini.');
+  try {
+    const XLSX = await XL(); const wb = XLSX.utils.book_new();
+    for (const m of [...S.info.keys()].sort()) {
+      const mo = await loadMonth(m);
+      const aoa = [[], ['MUTASI & VALIDASI & NOMOR INVOICE ' + m.slice(0, 4)], [C.bulanID(m).toUpperCase()], [], ['TGL TRANSAKSI', 'JAM TRANSAKSI', 'NO. REFERENSI', 'NAMA PENGIRIM', 'DESKRIPSI', 'UANG KELUAR', 'UANG MASUK', 'VALIDASI PEMBAYARAN', 'NO INVOICE BTRAVEL']];
+      for (const r of mo.rows) aoa.push([r.t.slice(0, 10), r.t.slice(11), r.r, r.n, r.d, r.k || '', r.a || '', r.v, r.i]);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), (m + ' ' + C.bulanID(m).split(' ')[0]).slice(0, 31));
+    }
+    const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    await dl.save({ filename: `Mutasi dan Validasi BTravel ${today()}.xlsx`, data: new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) });
+  } catch (x) { toast('Unduhan gagal: ' + errMsg(x)); }
+};
+
+// ---------- jamaah
+$('#jq').oninput = () => renderJ();
+function renderJ() {
+  const q = $('#jq').value.trim().toLowerCase();
+  const L = [...S.jamaah.values()].filter(j => !q || [j.nama, j.id, ...(j.alias || []), ...Object.values(j.inv || {})].join(' ').toLowerCase().includes(q)).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+  $('#jRows').innerHTML = L.map(j => `<tr><td><strong>${esc(j.nama)}</strong>${j.aktif === false ? ' <small>(nonaktif)</small>' : ''}</td><td>${esc(j.id)}</td><td>${esc(j.program)}<br><small>${esc(j.akun)}</small></td><td>${Object.entries(j.inv || {}).sort().map(([y, v]) => esc(v)).join('<br>')}</td><td>${esc(j.wasilah)}${j.pb1 ? '<br><small>' + esc(j.pb1) + (j.pb2 ? ', ' + esc(j.pb2) : '') + '</small>' : ''}</td><td><small>${esc((j.alias || []).join(', '))}</small></td><td><button data-k="${esc(j.key)}">Ubah</button></td></tr>`).join('') || '<tr><td colspan="7">Belum ada jamaah. Tekan "Isi otomatis dari riwayat validasi mutasi" setelah mengimpor mutasi.</td></tr>';
+}
+$('#jRows').onclick = e => { const b = e.target.closest('[data-k]'); if (b) editJ(S.jamaah.get(b.dataset.k)); };
+$('#jNew').onclick = () => editJ(null);
+function editJ(j) {
+  const n = j || { key: '', nama: '', id: '', program: 'Cicilan Umroh', akun: '21001', inv: {}, alias: [], wasilah: '', pb1: '', pb2: '', saldo: {}, aktif: true };
+  const ys = [thisYear - 1, thisYear, thisYear + 1];
+  openDlg(`<h3>${j ? 'Ubah data jamaah' : 'Tambah jamaah'}</h3><form id="jForm"><div class="g">
+    <div><label>Nama</label><input name="nama" required value="${esc(n.nama)}"></div>
+    <div><label>ID jamaah</label><input name="id" value="${esc(n.id)}"></div>
+    <div><label>Program</label><select name="program">${C.PROGRAM.map(p => `<option${p === n.program ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+    <div><label>Kode akun</label><select name="akun"><option value="">(belum ada)</option>${C.AKUN.map(a => `<option value="${a.k}"${a.k === n.akun ? ' selected' : ''}>${a.k} · ${esc(a.l)}</option>`).join('')}</select></div>
+    ${ys.map(y => `<div><label>No. invoice ${y}</label><input name="inv${y}" value="${esc((n.inv || {})[y] || '')}" placeholder="INV.${y}…"></div>`).join('')}
+    ${ys.map(y => `<div><label>Saldo awal ${y}</label><input name="sal${y}" inputmode="decimal" value="${esc((n.saldo || {})[y] || '')}"></div>`).join('')}
+    <div><label>Wasilah</label><input name="wasilah" value="${esc(n.wasilah)}"></div>
+    <div><label>Pembinaan 1</label><input name="pb1" value="${esc(n.pb1)}"></div>
+    <div><label>Pembinaan 2</label><input name="pb2" value="${esc(n.pb2)}"></div>
+  </div>
+  <label>Nama pengirim yang dikenal (satu per baris: nama di rekening, e-wallet, atau WhatsApp)</label><textarea name="alias" rows="3">${esc((n.alias || []).join('\n'))}</textarea>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="aktif" style="width:auto;min-height:0"${n.aktif === false ? '' : ' checked'}> Aktif</label>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" data-close>Batal</button><button class="pri" type="submit">Simpan</button></div></form>`);
+  $('#jForm').onsubmit = async ev => {
+    ev.preventDefault(); const F = new FormData(ev.target); const g = k => String(F.get(k) || '').trim();
+    const d = { ...n, nama: g('nama'), id: g('id'), program: g('program'), akun: g('akun'), wasilah: g('wasilah'), pb1: g('pb1'), pb2: g('pb2'), alias: g('alias').split(/\n/).map(s => s.trim()).filter(Boolean), aktif: !!F.get('aktif'), inv: { ...(n.inv || {}) }, saldo: { ...(n.saldo || {}) } };
+    for (const y of ys) { const v = g('inv' + y); if (v) d.inv[y] = v; else delete d.inv[y]; const s = g('sal' + y); if (s) d.saldo[y] = C.num(s); else delete d.saldo[y]; }
+    if (!d.nama) return;
+    let key = n.key; if (!key) { key = 'j-' + slug(d.nama); let i = 2; while (S.jamaah.has(key)) key = 'j-' + slug(d.nama) + '-' + i++; }
+    delete d.key; await W(() => db.doc('jamaah/' + key).set(d)); closeDlg(); toast('Data jamaah tersimpan.');
+  };
+}
+$('#jSeed').onclick = async () => {
+  const note = $('#jNote'); if (!S.info.size) return note.textContent = 'Impor mutasi dulu di tab Mutasi BSI.';
+  note.textContent = 'Membaca riwayat validasi…'; const rows = [];
+  for (const m of S.info.keys()) rows.push(...(await loadMonth(m)).rows);
+  const L = C.seed(rows); let add = 0, upd = 0;
+  for (const s of L) {
+    const ex = S.jamaah.get(s.key); delete s.n;
+    if (ex) {
+      const inv = { ...s.inv, ...(ex.inv || {}) }; const alias = [...new Set([...(ex.alias || []), ...s.alias])];
+      if (JSON.stringify(inv) === JSON.stringify(ex.inv || {}) && alias.length === (ex.alias || []).length) continue;
+      const d = { ...ex, inv, alias }; delete d.key; await W(() => db.doc('jamaah/' + s.key).set(d)); upd++;
+    } else { const d = { ...s }; delete d.key; await W(() => db.doc('jamaah/' + s.key).set(d)); add++; }
+    note.textContent = `Menyimpan… ${add} baru, ${upd} diperbarui`;
+  }
+  note.textContent = `Selesai: ${add} jamaah baru, ${upd} diperbarui. Lengkapi ID, wasilah, dan pembinaan dengan tombol Ubah. Nama yang berbeda ejaan bisa muncul dua kali, nonaktifkan salah satunya.`;
+};
+
+// ---------- rekap
+function fillRekapSel() {
+  const cur = $('#rJ').value; $('#rJ').innerHTML = jOpts(cur);
+  if (!$('#rY').options.length) $('#rY').innerHTML = [thisYear + 1, thisYear, thisYear - 1].map(y => `<option${y === thisYear ? ' selected' : ''}>${y}</option>`).join('');
+}
+$('#rJ').onchange = $('#rY').onchange = () => renderRekap();
+async function ledger(key, y) {
+  const s = await db.collection('bukti').where('j', '==', key).get();
+  const es = []; s.docs.forEach(d => (d.data().items || []).forEach(e => es.push({ ...e })));
+  for (const i of S.inbox.values()) if (i.j === key && i.tgl) es.push({ id: i.id, tgl: i.tgl, jam: i.jam, ref: i.ref, nom: i.nom, pengirim: i.pengirim, asset: i.asset, pending: true, st: i.st });
+  const j = S.jamaah.get(key);
+  const L = es.filter(e => (e.tgl || '').startsWith(String(y))).sort((a, b) => (a.tgl + (a.jam || '')).localeCompare(b.tgl + (b.jam || '')));
+  let saldo = C.num((j.saldo || {})[y] || 0);
+  for (const e of L) { if (!e.pending) saldo += C.num(e.nom); e.saldo = saldo; }
+  return { j, y, L, awal: C.num((j.saldo || {})[y] || 0) };
+}
+async function renderRekap() {
+  const key = $('#rJ').value, y = $('#rY').value, body = $('#rBody');
+  if (!key) { body.innerHTML = '<p class="note">Pilih jamaah untuk melihat rekap cicilan dan membuat bukti pembayaran harian.</p>'; return; }
+  body.innerHTML = '<p class="note">Memuat…</p>';
+  const R = await ledger(key, y); S.ledger = R; const { j, L } = R;
+  const last = L.filter(e => !e.pending).pop();
+  const months = new Map(); for (const e of L) { const m = e.tgl.slice(0, 7); if (!months.has(m)) months.set(m, []); months.get(m).push(e); }
+  body.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div style="flex:1 1 520px"><h2>${esc(j.nama)}</h2>
+    <div class="head"><div><span>Program</span> ${esc(j.program)}</div><div><span>No. invoice</span> ${esc(invFor(j, y))}</div><div><span>ID jamaah</span> ${esc(j.id || '–')}</div><div><span>Wasilah</span> ${esc(j.wasilah || '–')}</div><div><span>Pembinaan</span> ${esc([j.pb1, j.pb2].filter(Boolean).join(', ') || '–')}</div><div><span>Saldo awal ${esc(y)}</span> ${esc(rp(R.awal))}</div></div></div>
+    <div><span class="note">Saldo terkumpul</span><div class="tot">${esc(rp(last ? last.saldo : R.awal))}</div></div></div>
+    ${[...months].map(([m, es]) => `<div class="mon"><h3><span>${esc(C.bulanID(m))}</span><small class="note">${es.filter(e => !e.pending).length} pembayaran · ${esc(rp(es.filter(e => !e.pending).reduce((s, e) => s + C.num(e.nom), 0)))}</small></h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Tgl TF / QRIS</th><th>Kode ref TF</th><th>Jam TF</th><th>Masuk BSI</th><th>Ref mutasi</th><th>Nominal</th><th>Saldo</th><th>Keterangan</th><th></th></tr></thead><tbody>
+      ${es.map(e => `<tr><td>${esc(C.tglID(e.tgl))}</td><td>${esc(e.ref)}</td><td>${esc(e.jam)}</td><td>${e.mt ? esc(e.mt.replace('T', ' ')) : ''}</td><td><small>${esc(e.mr || '')}</small></td><td class="n">${esc(rp(e.nom))}</td><td class="n">${e.pending ? '' : esc(rp(e.saldo))}</td><td>${e.pending ? `<span class="chip st-${esc(e.st)}">${esc(LABEL[e.st] || 'menunggu')}</span>` : esc([e.akun && (e.akun + ' ' + ((C.AKUN.find(a => a.k === e.akun) || {}).l || '')), e.ket].filter(Boolean).join(' · '))}</td>
+        <td><button data-inv="${esc(e.tgl)}">Bukti bayar</button>${e.pending ? '' : ` <button data-un="${esc(e.id)}">Batalkan</button>`}</td></tr>`).join('')}
+      </tbody></table></div></div>`).join('') || '<p class="note">Belum ada pembayaran tercatat di tahun ini.</p>'}
+    <div class="panel"><h3>Tambah penyesuaian</h3><p class="note">Untuk diskon, cashback, ujroh, atau pemasukan lain yang tidak lewat mutasi.</p>
+      <form id="adj" class="row"><input type="date" name="tgl" required value="${today()}" style="width:auto"><select name="akun" style="width:auto">${C.AKUN.filter(a => a.k !== '12003').map(a => `<option value="${a.k}">${a.k} · ${esc(a.l)}</option>`).join('')}</select><input name="nom" inputmode="decimal" placeholder="Nominal" required style="width:auto;flex:1 1 140px"><input name="ket" placeholder="Keterangan" style="flex:2 1 200px"><button class="pri">Tambah</button></form></div>`;
+}
+$('#rBody').addEventListener('click', async e => {
+  const R = S.ledger; if (!R) return;
+  const b1 = e.target.closest('[data-inv]'); if (b1) return showInvoice(R, b1.dataset.inv);
+  const b2 = e.target.closest('[data-un]');
+  if (b2) { const en = R.L.find(x => x.id === b2.dataset.un); confirmDlg('Batalkan validasi ini? Baris mutasinya dikosongkan lagi dan fotonya kembali ke daftar bukti.', async () => { await unvalidate(R.j.key, en); renderRekap(); }); }
+});
+$('#rBody').addEventListener('submit', async e => {
+  if (e.target.id !== 'adj') return; e.preventDefault();
+  const F = new FormData(e.target); const R = S.ledger; const ak = C.AKUN.find(a => a.k === F.get('akun'));
+  await addEntry(R.j.key, { id: 'adj-' + Date.now().toString(36), tgl: F.get('tgl'), jam: '', ref: '', nom: C.num(F.get('nom')), pengirim: '', bank: '', jenis: 'PENYESUAIAN', asset: '', mr: '', mt: '', program: R.j.program, akun: ak.k, kas: '', inv: invFor(R.j, String(F.get('tgl')).slice(0, 4)), ket: String(F.get('ket') || ak.l), ts: Date.now() });
+  renderRekap();
+});
+$('#rExp').onclick = async () => {
+  const R = S.ledger; if (!R) return toast('Pilih jamaah dulu.'); if (!dl) return toast('Unduhan tidak tersedia di tampilan ini.');
+  const XLSX = await XL(); const { j, y, L } = R; const aoa = [];
+  const months = [...new Set(L.filter(e => !e.pending).map(e => e.tgl.slice(0, 7)))];
+  for (const m of months) {
+    aoa.push(['Nama', ': ' + j.nama], ['Program', ': ' + j.program], ['Wasilah', ': ' + (j.wasilah || '')], ['Pembinaan 1', ': ' + (j.pb1 || '')], ['Pembinaan 2', ': ' + (j.pb2 || '')], ['No. Invoice', ': ' + invFor(j, y)], ['ID Jamaah', ': ' + (j.id || '')], [], [C.bulanID(m)],
+      ['NO', 'TANGGAL TF/ QRIS', 'KODE REF TRANSFER', 'JAM TRANSFER', 'TANGGAL MASUK BSI', 'KODE REF MUTASI BSI', 'JAM MASUK KE REK BSI', 'NOMINAL', 'SALDO', 'KETERANGAN']);
+    L.filter(e => !e.pending && e.tgl.startsWith(m)).forEach((e, i) => aoa.push([i + 1, e.tgl, e.ref, e.jam, e.mt ? e.mt.slice(0, 10) : '', e.mr, e.mt ? e.mt.slice(11) : '', e.nom, e.saldo, [e.akun, e.ket].filter(Boolean).join(' - ')]));
+    aoa.push([]);
+  }
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Validasi ' + y);
+  try { await dl.save({ filename: `${j.id ? j.id + ' - ' : ''}Validasi Cicilan Umroh ${j.nama} ${y}.xlsx`.replace(/[^\w .\-]/g, ''), data: new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) }); } catch (x) { toast('Unduhan gagal: ' + errMsg(x)); }
+};
+
+// ---------- bukti pembayaran (gambar)
+async function invoiceForItem(it) {
+  const j = S.jamaah.get(it.j); if (!j) return toast('Pilih jamaah dulu.');
+  if (!it.tgl) return toast('Isi tanggal transfer dulu.');
+  const R = await ledger(j.key, it.tgl.slice(0, 4)); showInvoice(R, it.tgl);
+}
+async function showInvoice(R, tgl) {
+  const es = R.L.filter(e => e.tgl === tgl);
+  const done = es.filter(e => !e.pending); const pend = es.filter(e => e.pending);
+  const prev = R.L.filter(e => !e.pending && e.tgl <= tgl).pop();
+  const blob = await drawInvoice(R.j, R.y, tgl, es, prev ? prev.saldo : R.awal, pend.length > 0 && !done.length ? 'menunggu' : pend.length ? 'sebagian' : 'valid');
+  const url = URL.createObjectURL(blob);
+  const fn = `Bukti Pembayaran ${R.j.nama} ${tgl}.png`.replace(/[^\w .\-]/g, '');
+  openDlg(`<img src="${url}" alt="Bukti pembayaran" style="width:100%;border-radius:10px;border:1px solid var(--line)">
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button data-close>Tutup</button><button id="cpI">Salin gambar</button>${dl ? '<button class="pri" id="dlI">Unduh PNG</button>' : ''}</div>`, async e => {
+    if (e.target.id === 'dlI') { try { await dl.save({ filename: fn, data: blob }); } catch (x) { toast('Unduhan dibatalkan atau gagal.'); } }
+    if (e.target.id === 'cpI') { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Gambar tersalin. Tempel di WhatsApp.'); } catch { toast('Browser ini tidak mengizinkan salin gambar. Pakai Unduh PNG.'); } }
+  });
+}
+async function drawInvoice(j, y, tgl, es, saldo, status) {
+  try { await document.fonts.load('600 30px Outfit'); await document.fonts.load('400 20px Inter'); } catch { }
+  const W0 = 1080, rowsH = Math.max(1, es.length) * 64, H = 1110 + rowsH;
+  const c = document.createElement('canvas'); c.width = W0; c.height = H; const x = c.getContext('2d');
+  const F = (w, s, f = 'Inter') => `${w} ${s}px ${f}, sans-serif`;
+  const txt = (s, X, Y, font, col, al = 'left', max) => { x.font = font; x.fillStyle = col; x.textAlign = al; let t = String(s ?? ''); if (max) while (t.length > 1 && x.measureText(t).width > max) t = t.slice(0, -2) + '…'; x.fillText(t, X, Y); };
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W0, H);
+  x.fillStyle = '#10223a'; x.fillRect(0, 0, W0, 210);
+  x.fillStyle = '#4fb3e8'; x.fillRect(0, 210, W0, 10);
+  txt('BTravel', 60, 105, F(700, 64, 'Outfit'), '#4fb3e8');
+  txt('PT Baitullah Cahaya Lillah', 60, 155, F(500, 28), '#ffffff');
+  txt('BUKTI PEMBAYARAN', W0 - 60, 100, F(600, 36, 'Outfit'), '#ffffff', 'right');
+  txt('No. ' + (invFor(j, y) || '–'), W0 - 60, 150, F(500, 28), '#bfe3f7', 'right');
+  const info = [['Nama jamaah', j.nama], ['ID jamaah', j.id || '–'], ['Program', j.program], ['Wasilah', j.wasilah || '–'], ['Tanggal pembayaran', C.tglID(tgl)]];
+  info.forEach(([k, v], i) => { const Y = 290 + i * 46; txt(k, 60, Y, F(400, 24), '#4d6178'); txt(v, 340, Y, F(600, 26), '#10223a', 'left', 680); });
+  let Y = 290 + info.length * 46 + 20;
+  x.fillStyle = '#eef6fc'; x.fillRect(40, Y, W0 - 80, 56);
+  txt('Waktu transfer', 60, Y + 37, F(600, 22), '#4d6178'); txt('No. referensi', 360, Y + 37, F(600, 22), '#4d6178'); txt('Nominal', W0 - 60, Y + 37, F(600, 22), '#4d6178', 'right');
+  Y += 56; let tot = 0;
+  for (const e of es) {
+    txt(`${C.tglID(e.tgl)}${e.jam ? ' ' + String(e.jam).slice(0, 5) : ''}`, 60, Y + 42, F(400, 24), '#10223a', 'left', 280);
+    txt(e.ref || e.ket || (e.akun ? 'Akun ' + e.akun : '–'), 360, Y + 42, F(400, 24), '#10223a', 'left', 400);
+    txt(rp(e.nom), W0 - 60, Y + 42, F(600, 26), '#10223a', 'right');
+    if (e.pending) txt('menunggu validasi', W0 - 60, Y + 62, F(400, 16), '#a45200', 'right');
+    tot += C.num(e.nom); Y += 64; x.fillStyle = '#d6e4ef'; x.fillRect(40, Y, W0 - 80, 2);
+  }
+  Y += 50; txt('Total pembayaran hari ini', 60, Y, F(500, 26), '#10223a'); txt(rp(tot), W0 - 60, Y, F(700, 32, 'Outfit'), '#10223a', 'right');
+  Y += 60; x.fillStyle = '#10223a'; x.fillRect(40, Y, W0 - 80, 110);
+  txt(`Total tabungan cicilan s/d ${C.tglID(tgl)}`, 70, Y + 45, F(500, 24), '#bfe3f7');
+  txt(rp(saldo), 70, Y + 90, F(700, 40, 'Outfit'), '#ffffff');
+  const lab = status === 'valid' ? 'TERVALIDASI' : status === 'sebagian' ? 'SEBAGIAN TERVALIDASI' : 'MENUNGGU VALIDASI';
+  const col = status === 'valid' ? '#1d7a4c' : '#c24f00';
+  x.save(); x.translate(W0 - 230, Y + 55); x.rotate(-0.12); x.strokeStyle = col; x.lineWidth = 4; x.font = F(700, status === 'valid' ? 30 : 22, 'Outfit'); const w = x.measureText(lab).width + 40; x.strokeRect(-w / 2, -32, w, 64); x.fillStyle = col; x.textAlign = 'center'; x.fillText(lab, 0, 10); x.restore();
+  Y += 170;
+  txt('Jazakumullahu khairan atas amanahnya.', W0 / 2, Y, F(500, 26), '#10223a', 'center');
+  txt('Semoga Allah mudahkan langkah menuju Baitullah.', W0 / 2, Y + 40, F(400, 24), '#4d6178', 'center');
+  const d = new Date(); txt(`Dibuat ${d.toLocaleString('id-ID')} · Sistem Validasi BTravel`, W0 / 2, H - 30, F(400, 18), '#7a8ca0', 'center');
+  return await new Promise(r => c.toBlob(r, 'image/png'));
+}
+
+// ---------- dialog
+let dlgHandler = null;
+function openDlg(html, onClick) { $('#dlgIn').innerHTML = html; dlgHandler = onClick || null; const d = $('#dlg'); if (!d.open) d.showModal(); }
+function closeDlg() { const d = $('#dlg'); if (d.open) d.close(); $('#dlgIn').innerHTML = ''; dlgHandler = null; }
+$('#dlg').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === $('#dlg')) return closeDlg(); if (dlgHandler) dlgHandler(e); });
+function confirmDlg(msg, fn) { openDlg(`<p>${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button data-close>Batal</button><button class="pri" id="cfOk">Ya, lanjutkan</button></div>`, async e => { if (e.target.id === 'cfOk') { e.target.disabled = true; try { await fn(); } catch (x) { toast(errMsg(x)); } closeDlg(); } }); }
+
+// ---------- mulai
+(async () => {
+  const note = $('#loadNote');
+  const timer = setTimeout(() => { note.textContent = 'Penyimpanan data belum bisa dijangkau. Data yang tampil mungkin belum lengkap.'; }, 10000);
+  db = await window.claude.use('db');
+  if (!db) { clearTimeout(timer); note.textContent = 'Penyimpanan data tidak tersedia.'; return; }
+  window.claude.use('assets').then(a => { assets = a; if (!a) $('#drop').querySelector('.note').textContent = 'Unggah foto hanya bisa oleh pemilik atau Editor aplikasi.'; });
+  window.claude.use('downloads').then(d => { dl = d; });
+  window.claude.use('sample').then(async s => { sample = s; if (s) { try { const l = await s.limits(); if (!l.images) sample = null; } catch { } } $('#noSample').hidden = !!sample; renderItemsSoon(); });
+  const fail = e => { clearTimeout(timer); note.textContent = 'Koneksi data terputus: ' + errMsg(e); };
+  let got = 0; const ready = () => { if (++got >= 3) { clearTimeout(timer); note.hidden = true; S.ready = true; route(); } };
+  db.collection('jamaah').onSnapshot(s => { S.jamaah = new Map(s.docs.map(d => [d.id, { ...d.data(), key: d.id }])); jOptsCache = null; figs(); if (!s.metadata.fromCache) ready(); renderItemsSoon(); if (view() === 'jamaah') renderJ(); if (view() === 'rekap') fillRekapSel(); }, fail);
+  db.collection('inbox').onSnapshot(s => { for (const ch of s.docChanges()) { if (ch.type === 'removed') S.inbox.delete(ch.doc.id); else S.inbox.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.id }); } figs(); renderItemsSoon(); if (!s.metadata.fromCache) { ready(); if (!S.kick) { S.kick = true; setTimeout(readQueue, 1500); } } }, fail);
+  db.collection('info').onSnapshot(s => { S.info = new Map(s.docs.map(d => [d.id, d.data()])); figs(); if (!s.metadata.fromCache) ready(); if (view() === 'mutasi') renderBars(); }, fail);
+})();
+}
+
+</script>
+</body>
+</html>

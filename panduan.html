@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panduan Singkat · Validasi Cicilan BTravel (Mode Demo)</title>
+<style>
+:root{color-scheme:light}
+body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;color:#10223a;background:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:20px;margin:28px 0 8px}
+.note{color:#4d6178;font-size:15px}
+.box{background:#eef6fc;border-radius:14px;padding:14px 18px;margin:14px 0}
+.warn{background:#fff4e5;color:#7a3e00}
+ol li,ul li{margin:6px 0}
+a.btn{display:inline-block;background:#10223a;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid #d6e4ef;padding:8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Panduan Singkat</h1>
+<p class="note">Aplikasi Validasi Cicilan Umroh BTravel · Mode Demo</p>
+
+<div class="box warn"><strong>Semua data di demo ini fiktif.</strong> Nama jamaah, nominal, nomor referensi, dan foto bukti transfer hanya contoh. Data yang Anda ubah hanya tersimpan di browser Anda sendiri, dan bisa dikembalikan ke awal lewat tombol <em>Reset data demo</em>.</div>
+
+<h2>Untuk apa aplikasi ini?</h2>
+<p>Jamaah mengirim foto bukti transfer cicilan umroh lewat grup WhatsApp. Selama ini setiap bukti dicocokkan satu per satu dengan mutasi rekening bank, lalu dicatat ke rekap per jamaah. Aplikasi ini mencocokkan bukti dengan mutasi secara otomatis, menandai yang perlu dicek, lalu membuat bukti pembayaran harian untuk dikirim ke jamaah.</p>
+
+<h2>Coba dalam 3 menit</h2>
+<ol>
+<li><strong>Tab Bukti transfer.</strong> Ada 6 bukti contoh yang sudah terbaca. Lihat label warnanya: <em>Cocok</em>, <em>Perlu dicek</em>, <em>Bukti ganda?</em>, dan <em>Belum di mutasi</em>.</li>
+<li>Pada bukti berlabel <strong>Cocok</strong>, tekan <strong>Validasi</strong>. Bukti hilang dari daftar dan tercatat di rekap jamaah.</li>
+<li>Pada bukti berlabel <strong>Perlu dicek</strong> (nominal di bukti Rp200.000, di mutasi Rp2.000.000), perbaiki kolom <em>Nominal</em> menjadi 2000000. Labelnya berubah menjadi Cocok.</li>
+<li><strong>Tab Mutasi BSI.</strong> Tekan <em>Pilih file mutasi</em> dan unggah <a href="contoh-mutasi-desember-2026.xlsx" download>file mutasi contoh</a>. Bukti yang tadinya <em>Belum di mutasi</em> otomatis menjadi Cocok.</li>
+<li><strong>Tab Rekap &amp; invoice.</strong> Pilih jamaah, lihat saldo cicilan, lalu tekan <em>Bukti bayar</em> untuk membuat gambar bukti pembayaran yang siap dikirim lewat WhatsApp.</li>
+</ol>
+
+<h2>Arti label</h2>
+<table>
+<tr><th>Label</th><th>Artinya</th></tr>
+<tr><td>Cocok dengan mutasi</td><td>No. referensi atau kode QR dan nominal sama dengan satu baris mutasi. Tinggal divalidasi.</td></tr>
+<tr><td>Perlu dicek</td><td>Ada kemiripan, tetapi nominal berbeda atau kandidatnya lebih dari satu.</td></tr>
+<tr><td>Bukti ganda?</td><td>Baris mutasinya sudah dipakai untuk validasi lain. Kemungkinan foto dikirim dua kali.</td></tr>
+<tr><td>Belum ada di mutasi</td><td>Uangnya belum terlihat di mutasi yang sudah diimpor.</td></tr>
+</table>
+
+<h2>Yang berbeda dari versi asli</h2>
+<ul>
+<li>Di versi asli, foto bukti transfer dibaca otomatis oleh AI (tanggal, nomor referensi, nominal). Di demo ini, foto baru diisi manual.</li>
+<li>Di versi asli, data tersimpan aman di akun pemilik dan bisa dipakai tim. Di demo ini, data hanya ada di browser Anda.</li>
+</ul>
+
+<a class="btn" href="./">Buka aplikasi demo</a>
+</div></body>
+</html>

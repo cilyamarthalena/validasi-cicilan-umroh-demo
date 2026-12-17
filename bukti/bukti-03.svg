@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="720" viewBox="0 0 400 720" font-family="Arial, Helvetica, sans-serif">
+<rect width="400" height="720" fill="#f4f6f8"/>
+<rect width="400" height="70" fill="#0f8a7e"/>
+<text x="200" y="44" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">BSI (contoh)</text>
+<circle cx="200" cy="140" r="38" fill="#2fb36b"/><path d="M182 140 l12 12 l24 -26" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="200" y="210" font-size="20" font-weight="700" fill="#1d2733" text-anchor="middle">Transfer Berhasil</text>
+<text x="200" y="262" font-size="34" font-weight="700" fill="#1d2733" text-anchor="middle">Rp 200.000</text>
+<line x1="28" y1="296" x2="372" y2="296" stroke="#d5dbe2" stroke-dasharray="6 5"/>
+<text x="28" y="330" font-size="15" fill="#6b7a8c">Tanggal</text><text x="28" y="352" font-size="18" font-weight="600" fill="#1d2733">10 Des 2026, 14:01:33</text><text x="28" y="388" font-size="15" fill="#6b7a8c">No. Referensi</text><text x="28" y="410" font-size="18" font-weight="600" fill="#1d2733">FT26344H3T9D</text><text x="28" y="446" font-size="15" fill="#6b7a8c">Dari</text><text x="28" y="468" font-size="18" font-weight="600" fill="#1d2733">AHMAD FAUZAN</text><text x="28" y="504" font-size="15" fill="#6b7a8c">Tujuan</text><text x="28" y="526" font-size="18" font-weight="600" fill="#1d2733">PT CONTOH TRAVEL</text><text x="28" y="562" font-size="15" fill="#6b7a8c">Metode</text><text x="28" y="584" font-size="18" font-weight="600" fill="#1d2733">BSI · TRANSFER</text>
+<g transform="rotate(-28 200 420)" opacity="0.13"><text x="200" y="420" font-size="54" font-weight="800" fill="#c0392b" text-anchor="middle">DATA FIKTIF</text><text x="200" y="480" font-size="30" font-weight="800" fill="#c0392b" text-anchor="middle">MODE DEMO</text></g>
+<text x="200" y="700" font-size="12" fill="#8a97a6" text-anchor="middle">Contoh bukti transfer untuk demo · bukan transaksi asli</text>
+</svg>
