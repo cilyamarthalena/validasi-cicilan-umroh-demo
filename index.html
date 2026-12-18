@@ -472,6 +472,18 @@ dialog .in{padding:18px}
       setTimeout(() => fn({ docs, docChanges: () => changes, metadata: { fromCache: false } }), 0);
     }
   }
+  // Demo dibuka di beberapa tab: ikuti perubahan dari tab lain, jangan menimpanya dengan data lama
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY || !e.newValue) return;
+    const old = store; try { store = JSON.parse(e.newValue); } catch (x) { return; }
+    for (const c of ['jamaah', 'mutasi', 'info', 'bukti', 'inbox', 'uploads']) store[c] = store[c] || {};
+    for (const col of Object.keys(listeners)) {
+      const changes = Object.keys(store[col]).map(id => ({ type: id in (old[col] || {}) ? 'modified' : 'added', doc: snapDoc(col, id) }))
+        .concat(Object.keys(old[col] || {}).filter(id => !(id in store[col])).map(id => ({ type: 'removed', doc: { id, exists: false, data: () => clone(old[col][id]) } })));
+      const docs = Object.keys(store[col]).map(id => snapDoc(col, id));
+      for (const fn of listeners[col]) setTimeout(() => fn({ docs, docChanges: () => changes, metadata: { fromCache: false } }), 0);
+    }
+  });
   const split = p => { const i = p.indexOf('/'); return [p.slice(0, i), p.slice(i + 1)]; };
   const db = {
     collection(col) {
@@ -598,6 +610,7 @@ function saveChunk(mo, cid) { const c = mo.chunks.find(x => x.id === cid); const
 function updateInfo(mo) {
   const masukRows = mo.rows.filter(r => r.a > 0);
   const d = { m: mo.m, total: mo.rows.length, masuk: masukRows.length, valid: masukRows.filter(r => r.v).length, at: Date.now() };
+  S.info.set(mo.m, d); // langsung dipakai pencocokan, tanpa menunggu kabar dari penyimpanan
   return W(() => db.doc('info/' + mo.m).set(d));
 }
 async function findRow(ref, tgl) {
@@ -810,9 +823,18 @@ $('#bulkBtn').onclick = async () => {
   $('#bulkNote').textContent = `${ok} tervalidasi${bad ? `, ${bad} perlu dicek` : ''}.`; btn.disabled = false;
 };
 $('#rematchBtn').onclick = async () => {
-  const L = [...S.inbox.values()].filter(i => i.st !== 'baca'); let n = 0;
-  for (const it of L) { n++; $('#bulkNote').textContent = `Mencocokkan ${n} dari ${L.length}…`; try { await rematch(it); } catch { } }
-  $('#bulkNote').textContent = 'Pencocokan selesai.';
+  const btn = $('#rematchBtn'); btn.disabled = true;
+  try {
+    // Baca ulang daftar bulan dan buang salinan mutasi lama, supaya mutasi yang baru diimpor (juga dari perangkat atau tab lain) ikut dipakai
+    $('#bulkNote').textContent = 'Membaca mutasi terbaru…';
+    const s = await db.collection('info').get();
+    S.info = new Map(s.docs.map(d => [d.id, d.data()])); S.mon.clear();
+    const L = [...S.inbox.values()].filter(i => i.st !== 'baca'); let n = 0, ok = 0;
+    for (const it of L) { n++; $('#bulkNote').textContent = `Mencocokkan ${n} dari ${L.length}…`; try { await rematch(it); if (it.st === 'cocok') ok++; } catch { } }
+    $('#bulkNote').textContent = `Pencocokan selesai: ${ok} dari ${L.length} bukti cocok dengan mutasi.`;
+    figs(); renderItemsSoon();
+  } catch (x) { $('#bulkNote').textContent = 'Pencocokan gagal: ' + errMsg(x); }
+  btn.disabled = false;
 };
 $('#readBtn').onclick = () => { for (const i of S.inbox.values()) if (i.st === 'gagal' && !i.tgl && !i.ref) i.st = 'baca'; readQueue(); };
 
@@ -1150,7 +1172,8 @@ function confirmDlg(msg, fn) { openDlg(`<p>${esc(msg)}</p><div class="row" style
   let got = 0; const ready = () => { if (++got >= 3) { clearTimeout(timer); note.hidden = true; S.ready = true; route(); } };
   db.collection('jamaah').onSnapshot(s => { S.jamaah = new Map(s.docs.map(d => [d.id, { ...d.data(), key: d.id }])); jOptsCache = null; figs(); if (!s.metadata.fromCache) ready(); renderItemsSoon(); if (view() === 'jamaah') renderJ(); if (view() === 'rekap') fillRekapSel(); }, fail);
   db.collection('inbox').onSnapshot(s => { for (const ch of s.docChanges()) { if (ch.type === 'removed') S.inbox.delete(ch.doc.id); else S.inbox.set(ch.doc.id, { ...ch.doc.data(), id: ch.doc.id }); } figs(); renderItemsSoon(); if (!s.metadata.fromCache) { ready(); if (!S.kick) { S.kick = true; setTimeout(readQueue, 1500); } } }, fail);
-  db.collection('info').onSnapshot(s => { S.info = new Map(s.docs.map(d => [d.id, d.data()])); figs(); if (!s.metadata.fromCache) ready(); if (view() === 'mutasi') renderBars(); }, fail);
+  db.collection('info').onSnapshot(s => { const old = S.info; S.info = new Map(s.docs.map(d => [d.id, d.data()]));
+    for (const [m, d] of S.info) { const o = old.get(m); if (o && o.at !== d.at) S.mon.delete(m); } /* mutasi bulan itu berubah di tempat lain: muat ulang */ figs(); if (!s.metadata.fromCache) ready(); if (view() === 'mutasi') renderBars(); }, fail);
 })();
 }
 
