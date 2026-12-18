@@ -349,11 +349,16 @@ dialog .in{padding:18px}
     };
     let m;
     if (/FT\d/.test(ref)) { m = pick(rows.filter(r => r._f && r._f === cleanFT(ref)), 'No. referensi FT'); if (m) return m; }
+    // No. referensi lain yang sama persis dengan kolom referensi di mutasi (mis. m-Transfer BSI "1371430887")
+    else if (cleanFT(ref).length >= 6) { m = pick(rows.filter(r => r._f && r._f === cleanFT(ref)), 'No. referensi'); if (m) return m; }
     if (dmy && l4.length === 4) { m = pick(rows.filter(r => r._q && r._q === dmy + l4), `Kode QR ${dmy} ${l4}`); if (m) return m; }
     if (dig.length >= 8) { m = pick(rows.filter(r => r._z && (r._z === dig || r._z.endsWith(dig) || dig.endsWith(r._z))), 'Nomor QRIS'); if (m) return m; }
     if (b.tgl && b.nom) {
       const d0 = dayNo(b.tgl);
-      const c = rows.filter(r => r.a > 0 && Math.abs(r.a - b.nom) < 1 && r._day >= d0 && r._day <= d0 + 3 && mine(r));
+      const all = rows.filter(r => r.a > 0 && Math.abs(r.a - b.nom) < 1 && r._day >= d0 && r._day <= d0 + 3);
+      const c = all.filter(mine);
+      // Semua baris yang cocok sudah dipakai bukti lain: katakan itu, jangan "belum ada di mutasi"
+      if (!c.length && all.length) return res('dipakai', all[0], `Nominal dan tanggal sama dengan baris mutasi yang sudah divalidasi untuk "${all[0].v}". Kemungkinan bukti ganda; kalau bukan, batalkan validasi lama di Rekap.`, all.slice(0, 8));
       if (c.length) {
         const nm = normName(b.pengirim);
         const byName = nm ? c.filter(r => r.n && sameName(normName(r.n), nm)) : [];
